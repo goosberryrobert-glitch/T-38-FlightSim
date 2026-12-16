@@ -3575,8 +3575,18 @@
 
     requestAnimationFrame(animate);
   </script>
-  <audio autoplay loop>
-  <source src="fortunate-son.mp3" type="audio/mpeg">
+  <audio id="backgroundMusic" loop>
+    <source src="fortunate-son.mp3" type="audio/mpeg">
 </audio>
+
+<script>
+const music = document.getElementById("backgroundMusic");
+music.volume = 0.4;
+
+document.addEventListener("click", function startMusic() {
+    music.play();
+    document.removeEventListener("click", startMusic);
+});
+</script>
 </body>
 </html>
