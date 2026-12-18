@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Northrop T-38 Talon — 3D Supersonic Flight Simulator</title>
 
-  <!-- Custom T-38 Talon-inspired blue/cyan favicon -->
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3CradialGradient id='g' cx='50%25' cy='35%25'%3E%3Cstop stop-color='%231c5b91'/%3E%3Cstop offset='1' stop-color='%23040b18'/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='15' fill='url(%23g)'/%3E%3Ccircle cx='32' cy='32' r='27' fill='none' stroke='%2300d9ff' stroke-width='1.5' opacity='.65'/%3E%3Cpath d='M32 7 L35.5 24 L55 38 L55 42 L35 36.5 L35 49 L43 55 L43 58 L32 54.5 L21 58 L21 55 L29 49 L29 36.5 L9 42 L9 38 L28.5 24 Z' fill='%23eaf8ff' stroke='%2300d9ff' stroke-width='1.4' stroke-linejoin='round'/%3E%3Cpath d='M32 13 L32 49' stroke='%2300a9e8' stroke-width='1.4'/%3E%3Ccircle cx='32' cy='31' r='3' fill='%2300d9ff'/%3E%3C/svg%3E" />
+  <!-- Tactical Fighter Jet SVG Favicon for Web Hosting -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23050f1a'/%3E%3Ccircle cx='32' cy='32' r='27' fill='none' stroke='%2300ff41' stroke-width='2' stroke-opacity='0.45'/%3E%3Cpath d='M32 6 L35 23 L56 38 L56 42 L35 37 L35 49 L44 55 L44 58 L32 55 L20 58 L20 55 L29 49 L29 37 L8 42 L8 38 L29 23 Z' fill='%23f4f7fa' stroke='%2300ff41' stroke-width='1.4'/%3E%3Ccircle cx='30' cy='56' r='2.2' fill='%2300aaff'/%3E%3Ccircle cx='34' cy='56' r='2.2' fill='%2300aaff'/%3E%3C/svg%3E" />
 
   <!-- Import Map for Three.js ES Modules via CDN -->
   <script type="importmap">
@@ -249,7 +249,7 @@
     #airspeed-container {
       position: absolute;
       top: 50%;
-      left: max(24px, calc(50% - 330px));
+      left: max(220px, calc(50% - 330px));
       transform: translateY(-50%);
       display: flex;
       flex-direction: column;
@@ -499,15 +499,6 @@
       line-height: 1.5;
     }
 
-    /* Nearest Airbase Navigation & ILS Alignment Readout */
-    #nav-panel {
-      margin-top: 8px;
-      padding-top: 6px;
-      border-top: 1px solid var(--hud-green-dim);
-      font-size: 11px;
-      line-height: 1.4;
-    }
-
     /* Aircraft Component Damage Diagram Panel */
     #damage-panel {
       margin-top: 8px;
@@ -526,6 +517,26 @@
     .dmg-ok { color: var(--hud-green); }
     .dmg-warn { color: var(--hud-amber); text-shadow: 0 0 6px var(--hud-amber); }
     .dmg-lost { color: var(--hud-red); text-shadow: 0 0 6px var(--hud-red); text-decoration: line-through; }
+
+    /* Tactical Airbase Radar Minimap */
+    #nav-radar-panel {
+      margin-top: 6px;
+      padding-top: 5px;
+      border-top: 1px solid var(--hud-green-dim);
+      font-size: 10px;
+      line-height: 1.3;
+    }
+
+    #radar-canvas {
+      display: block;
+      width: 118px;
+      height: 118px;
+      margin: 4px auto 3px auto;
+      border: 1px solid var(--hud-green);
+      background: rgba(0, 18, 5, 0.72);
+      border-radius: 50%;
+      box-shadow: inset 0 0 10px rgba(0, 255, 65, 0.25);
+    }
 
     /* Top Right Controls Legend */
     #controls-panel {
@@ -612,18 +623,20 @@
     <!-- Top Left Status -->
     <div id="top-left-info" class="hud-box">
       <div><strong>NORTHROP T-38A TALON</strong></div>
-      <div>CAM: <span id="cam-mode-label">FIRST PERSON</span> [C]</div>
+      <div>CAM: <span id="cam-mode-label">CHASE VIEW</span> [C]</div>
       <div>START: <span id="spawn-mode-label">RUNWAY 36</span> [R]</div>
       <div>HELP: PRESS [H]</div>
-      <div id="nav-panel">
-        <div class="dmg-item"><span>NEAREST BASE:</span><span id="nav-base-name" class="dmg-ok">EDWARDS AFB</span></div>
-        <div class="dmg-item"><span>BRG / DIST:</span><span id="nav-base-brg" class="dmg-ok">360° / 0.8 NM</span></div>
-      </div>
       <div id="damage-panel">
         <div class="dmg-item"><span>L/R WINGS:</span><span id="dmg-wings" class="dmg-ok">OK / OK</span></div>
         <div class="dmg-item"><span>L/R ENG:</span><span id="dmg-engines" class="dmg-ok">OK / OK</span></div>
         <div class="dmg-item"><span>TAIL/STAB:</span><span id="dmg-tail" class="dmg-ok">OK</span></div>
         <div class="dmg-item"><span>LDG GEAR:</span><span id="dmg-gear" class="dmg-ok">OK</span></div>
+      </div>
+      <div id="nav-radar-panel">
+        <div class="dmg-item"><span>NEAREST:</span><span id="nav-base-name" class="dmg-ok">EDWARDS</span></div>
+        <div class="dmg-item"><span>BRG / DST:</span><span id="nav-base-brg" class="dmg-ok">360° / 0.8NM</span></div>
+        <canvas id="radar-canvas" width="148" height="148"></canvas>
+        <div class="dmg-item"><span>ILS LOC:</span><span id="nav-ils-loc" class="dmg-ok">CENTER</span></div>
       </div>
     </div>
 
@@ -713,7 +726,7 @@
       <div class="key-row"><span class="key-badge">SHIFT / CTRL</span><span>Throttle Up / Down</span></div>
       <div class="key-row"><span class="key-badge">B</span><span>Airbrake / Wheel Brakes</span></div>
       <div class="key-row"><span class="key-badge">G</span><span>Toggle Landing Gear</span></div>
-      <div class="key-row"><span class="key-badge">C</span><span>Camera (First Person / Chase / Orbit)</span></div>
+      <div class="key-row"><span class="key-badge">C</span><span>Camera (Chase/Cockpit/Orbit)</span></div>
       <div class="key-row"><span class="key-badge">R</span><span>Reset (Runway / Air Start)</span></div>
       <div class="key-row"><span class="key-badge">M</span><span>Toggle Jet Engine Audio</span></div>
       <div class="key-row"><span class="key-badge">MOUSE DRAG</span><span>Free-Look (Orbit Mode)</span></div>
@@ -755,10 +768,10 @@
     const renderer = new THREE.WebGLRenderer({
       canvas,
       antialias: true,
-      logarithmicDepthBuffer: true, // Eliminates large-scale terrain/runway/water Z-fighting & flashing
+      logarithmicDepthBuffer: true,
       powerPreference: 'high-performance'
     });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5)); // Capped at 1.5 for rock-solid 60fps
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -831,7 +844,6 @@
           varying vec3 vLocalDir;
           void main() {
             float h = vLocalDir.y;
-            // Pure bright blue sky below 8,000 ft (2,438 m); smoothly darkens to black space above it
             float altFactor = smoothstep(2450.0, 4600.0, uAltitude);
             float limbDrop = mix(0.0, -0.22, altFactor);
             float relH = h - limbDrop;
@@ -846,7 +858,6 @@
               float tHigh = smoothstep(0.18, 0.85, relH);
               vec3 lowSky = mix(horCol, midCol, tLow);
               col = mix(lowSky, topCol, tHigh);
-              // Intense electric-blue atmospheric curvature band along the horizon at high altitude
               float limbBand = exp(-pow(relH * mix(16.0, 7.5, altFactor), 2.0));
               col += uEarthGlowColor * limbBand * mix(0.02, 1.35, altFactor);
             } else {
@@ -854,7 +865,6 @@
               vec3 underLayer = mix(uGroundColor, vec3(0.16, 0.42, 0.78), altFactor * 0.75);
               col = mix(horCol, underLayer, tDown);
             }
-            // Boost brightness slightly for ACES Filmic tone mapping so daytime sky is vivid blue
             col *= mix(1.38, 1.0, altFactor);
             gl_FragColor = vec4(col, 1.0);
           }
@@ -865,7 +875,7 @@
     const skyDome = createSkyDome();
     scene.add(skyDome);
 
-    // High-Altitude Starfield (invisible during bright daytime, emerges as sky darkens high up)
+    // High-Altitude Starfield
     function createStarfield() {
       const starCount = 1400;
       const positions = new Float32Array(starCount * 3);
@@ -914,21 +924,20 @@
     scene.add(sunDiscGroup);
 
     // --------------------------------------------------------------------------
-    // 3. TERRAIN (LAKES, MEADOWS, MOUNTAINS), MULTIPLE AIRBASES & 3D CLOUDS
+    // 3. TERRAIN (GRASS MEADOWS & STEEP MOUNTAINS), MULTIPLE AIRBASES & 3D CLOUDS
     // --------------------------------------------------------------------------
     const AIRBASES = [
-      { name: 'EDWARDS AFB RWY 36',    x: 0,      z: -1480,  length: 3400, width: 48, yaw: 0, hangars: 6, hasRadar: true,  isCarrierStrip: false },
-      { name: 'NELLIS NORTH FOB 36',   x: -8500,  z: -15500, length: 2800, width: 44, yaw: 0, hangars: 4, hasRadar: true,  isCarrierStrip: false },
-      { name: 'CHINA LAKE EAST 36',    x: 10500,  z: -9500,  length: 2600, width: 42, yaw: 0, hangars: 3, hasRadar: true,  isCarrierStrip: false },
-      { name: 'VANDENBERG COAST 36',   x: -16500, z: 6500,   length: 3000, width: 46, yaw: 0, hangars: 5, hasRadar: true,  isCarrierStrip: false },
-      { name: 'CREECH RIDGE BASE 36',  x: 15500,  z: -24500, length: 2700, width: 44, yaw: 0, hangars: 4, hasRadar: true,  isCarrierStrip: false },
-      { name: 'MOJAVE SOUTH DEPOT 36', x: 6800,   z: 14500,  length: 2900, width: 46, yaw: 0, hangars: 5, hasRadar: false, isCarrierStrip: false },
-      { name: 'AREA 51 GROOM LAKE 36', x: -12000, z: -29000, length: 3600, width: 50, yaw: 0, hangars: 7, hasRadar: true,  isCarrierStrip: false }
+      { name: 'EDWARDS MAIN RWY 36',     x: 0,      z: -1480,  length: 3200, width: 46, yaw: 0, hangars: 5 },
+      { name: 'NORTH VALLEY FOB 36',     x: -7500,  z: -14500, length: 2600, width: 42, yaw: 0, hangars: 3 },
+      { name: 'EAST CANYON STRIP 36',    x: 9200,   z: -8500,  length: 2400, width: 40, yaw: 0, hangars: 2 },
+      // New bases tucked right along the winding canyon pass: canyonCenterX = sin(z * 0.00024) * 3800 - 1800
+      { name: 'CANYON GATE OUTPOST 36',  x: 1120,   z: 4000,   length: 2500, width: 42, yaw: 0, hangars: 3 },
+      { name: 'SERPENT PASS BASE 36',    x: 1850,   z: -6000,  length: 2600, width: 44, yaw: 0, hangars: 4 },
+      { name: 'SHADOW GORGE FOB 36',     x: -1450,  z: -13500, length: 2700, width: 44, yaw: 0, hangars: 4 },
+      { name: 'REDROCK CANYON AFB 36',   x: -5560,  z: -20000, length: 2800, width: 46, yaw: 0, hangars: 5 }
     ];
 
-    const WATER_LEVEL = -14.0;
-
-    // Raw continuous terrain height (negative values form lake basins, 0..35m form meadows, >35m form mountains)
+    // Raw continuous terrain height (no lakes: ~40% lush grass meadows, ~60% steep towering mountains)
     function getRawTerrainHeightAt(x, z) {
       let valleyFactor = 1.0;
       for (let i = 0; i < AIRBASES.length; i++) {
@@ -947,36 +956,33 @@
 
       if (valleyFactor <= 0.0001) return 0;
 
-      // Lake basins carved into broad lowlands away from runways
-      const lakeWave = Math.sin(x * 0.00018 + 0.8) * Math.cos(z * 0.00016 - 0.5);
-      if (lakeWave > 0.58 && valleyFactor > 0.35) {
-        const lakeDepth = 4.0 + ((lakeWave - 0.58) / 0.42) * 38.0;
-        return -lakeDepth * Math.min(1.0, (valleyFactor - 0.35) / 0.35);
-      }
-
-      // Fewer, isolated towering mountain massifs separated by wide open green meadows
-      const massifMask = Math.sin(x * 0.00014 + 0.4) * Math.cos(z * 0.00014 - 0.3);
-      if (massifMask < 0.28) {
-        // Gentle rolling meadow plains (0m to 16m)
-        const meadowUndulation = (Math.sin(x * 0.0005) * Math.cos(z * 0.0005) + 1.0) * 8.0;
+      // Mountain distribution (~60% of the map outside airbase valleys)
+      const massifMask = Math.sin(x * 0.00017 + 0.4) * Math.cos(z * 0.00017 - 0.3)
+                       + 0.35 * Math.sin((x - z) * 0.00029);
+      if (massifMask < -0.14) {
+        // Gentle rolling grass meadow plains (0m to 18m)
+        const meadowUndulation = (Math.sin(x * 0.0005) * Math.cos(z * 0.0005) + 1.0) * 9.0;
         return meadowUndulation * valleyFactor * valleyFactor;
       }
 
-      const massifStrength = Math.min(1.0, (massifMask - 0.28) / 0.55);
-      const r1 = 1.0 - Math.abs(Math.sin(x * 0.00032) * Math.cos(z * 0.00032));
-      const r2 = (1.0 - Math.abs(Math.sin(x * 0.00088 + 1.3) * Math.sin(z * 0.00084 - 0.7))) * 0.52;
-      const r3 = Math.abs(Math.cos((x + z) * 0.0016)) * 0.24;
-      const rawHeight = Math.max(0, (r1 + r2 + r3 - 0.18)) * 1950 * massifStrength;
-      return (12.0 + rawHeight) * valleyFactor * valleyFactor;
+      const massifStrength = Math.min(1.0, (massifMask + 0.14) / 0.52);
+      // Combine ridged multifractal noise with sharp power curve for very steep, tall, varying peaks
+      const r1 = 1.0 - Math.abs(Math.sin(x * 0.00038) * Math.cos(z * 0.00036));
+      const r2 = (1.0 - Math.abs(Math.sin(x * 0.00095 + 1.3) * Math.sin(z * 0.00090 - 0.7))) * 0.62;
+      const r3 = Math.abs(Math.cos((x + z) * 0.0018)) * 0.30;
+      const peakVariance = 0.75 + 0.55 * Math.abs(Math.sin(x * 0.00022 - z * 0.00019));
+      const ridgeShape = Math.pow(Math.max(0, (r1 + r2 + r3 - 0.12)), 1.55);
+      const rawHeight = ridgeShape * 2450 * peakVariance * massifStrength;
+      return (10.0 + rawHeight) * valleyFactor * valleyFactor;
     }
 
-    // Effective surface height for aircraft physics (clamped at lake water surface)
+    // Effective surface height for aircraft physics
     function getTerrainHeightAt(x, z) {
-      return Math.max(WATER_LEVEL, getRawTerrainHeightAt(x, z));
+      return Math.max(0, getRawTerrainHeightAt(x, z));
     }
 
-    function isWaterAt(x, z) {
-      return getRawTerrainHeightAt(x, z) <= WATER_LEVEL + 0.3;
+    function isWaterAt() {
+      return false;
     }
 
     function buildEnvironment() {
@@ -987,10 +993,9 @@
       baseGroundGeo.rotateX(-Math.PI / 2);
       const groundGeo = baseGroundGeo.toNonIndexed();
 
-      // Displace vertices into lake beds, lush meadows, and towering low-poly mountains
+      // Displace vertices into lush grass meadows and steep towering low-poly mountains
       const posAttr = groundGeo.attributes.position;
       const colors = [];
-      const lakeBedSand = new THREE.Color(0xc2b280);
       const lushMeadow = new THREE.Color(0x4d8c3a);
       const sunlitGrass = new THREE.Color(0x68a347);
       const darkGreyRock = new THREE.Color(0x4a4f57);
@@ -1005,19 +1010,17 @@
         const y = getRawTerrainHeightAt(x, z);
         posAttr.setY(i, y);
 
-        if (y < WATER_LEVEL + 2.0) {
-          tempCol.copy(lakeBedSand).lerp(lushMeadow, THREE.MathUtils.clamp((y - WATER_LEVEL) / 2.0, 0, 1));
-        } else if (y < 42) {
+        if (y < 45) {
           const meadowVar = 0.5 + 0.5 * Math.sin(x * 0.0015) * Math.cos(z * 0.0015);
           tempCol.copy(lushMeadow).lerp(sunlitGrass, meadowVar);
-        } else if (y < 140) {
-          tempCol.copy(sunlitGrass).lerp(darkGreyRock, (y - 42) / 98);
-        } else if (y < 650) {
-          tempCol.copy(darkGreyRock).lerp(midGreyRock, (y - 140) / 510);
-        } else if (y < 1300) {
-          tempCol.copy(midGreyRock).lerp(lightGreyPeak, (y - 650) / 650);
+        } else if (y < 180) {
+          tempCol.copy(sunlitGrass).lerp(darkGreyRock, (y - 45) / 135);
+        } else if (y < 850) {
+          tempCol.copy(darkGreyRock).lerp(midGreyRock, (y - 180) / 670);
+        } else if (y < 1650) {
+          tempCol.copy(midGreyRock).lerp(lightGreyPeak, (y - 850) / 800);
         } else {
-          tempCol.copy(lightGreyPeak).lerp(snowCapGrey, Math.min(1, (y - 1300) / 550));
+          tempCol.copy(lightGreyPeak).lerp(snowCapGrey, Math.min(1, (y - 1650) / 700));
         }
         colors.push(tempCol.r, tempCol.g, tempCol.b);
       }
@@ -1031,42 +1034,28 @@
         roughness: 0.9,
         metalness: 0.04,
         polygonOffset: true,
-        polygonOffsetFactor: 2,
-        polygonOffsetUnits: 2
+        polygonOffsetFactor: 3,
+        polygonOffsetUnits: 3
       });
       const terrainMesh = new THREE.Mesh(groundGeo, groundMat);
       terrainMesh.receiveShadow = true;
       terrainMesh.renderOrder = 0;
       envGroup.add(terrainMesh);
 
-      // Opaque Subdivided Water Plane for Lakes (subdivided & opaque to prevent depth-sorting flashes)
-      const waterGeo = new THREE.PlaneGeometry(96000, 96000, 64, 64);
-      waterGeo.rotateX(-Math.PI / 2);
-      const waterMat = new THREE.MeshStandardMaterial({
-        color: 0x16699a,
-        roughness: 0.16,
-        metalness: 0.55
-      });
-      const waterMesh = new THREE.Mesh(waterGeo, waterMat);
-      waterMesh.position.y = WATER_LEVEL;
-      waterMesh.receiveShadow = true;
-      waterMesh.renderOrder = 1;
-      envGroup.add(waterMesh);
-
-      // Shared Airbase Materials (well-separated vertical elevations + polygonOffset to eliminate runway flashing)
+      // Shared Airbase Materials (polygonOffset prevents runway/stripe z-fighting & glitching)
       const runwayMat = new THREE.MeshStandardMaterial({
         color: 0x26292e,
         roughness: 0.85,
         metalness: 0.05,
         polygonOffset: true,
-        polygonOffsetFactor: -1,
-        polygonOffsetUnits: -1
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2
       });
       const stripeMat = new THREE.MeshBasicMaterial({
         color: 0xf0f4f8,
         polygonOffset: true,
-        polygonOffsetFactor: -2,
-        polygonOffsetUnits: -2
+        polygonOffsetFactor: -4,
+        polygonOffsetUnits: -4
       });
       const edgeLightGeo = new THREE.SphereGeometry(0.42, 6, 6);
       const edgeLightMat = new THREE.MeshBasicMaterial({ color: 0xfff5cc });
@@ -1075,30 +1064,6 @@
       const hangarMat = new THREE.MeshStandardMaterial({ color: 0xc8cfd6, roughness: 0.6 });
       const roofMat = new THREE.MeshStandardMaterial({ color: 0x3b4d5e, roughness: 0.5 });
       const towerGlassMat = new THREE.MeshStandardMaterial({ color: 0x16384f, roughness: 0.1, metalness: 0.8 });
-      const taxiwayMat = new THREE.MeshStandardMaterial({
-        color: 0x363b42,
-        roughness: 0.88,
-        polygonOffset: true,
-        polygonOffsetFactor: -1,
-        polygonOffsetUnits: -1
-      });
-      const taxiCenterMat = new THREE.MeshBasicMaterial({
-        color: 0xffcc00,
-        polygonOffset: true,
-        polygonOffsetFactor: -2,
-        polygonOffsetUnits: -2
-      });
-      const radarDishMat = new THREE.MeshStandardMaterial({ color: 0xeef3f8, roughness: 0.35, metalness: 0.25 });
-      const fuelTankMat = new THREE.MeshStandardMaterial({ color: 0x8b959e, roughness: 0.45, metalness: 0.5 });
-      const beaconGlowMat = new THREE.MeshBasicMaterial({
-        color: 0x00ff66,
-        transparent: true,
-        opacity: 0.22,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false
-      });
-
-      const animatedRadarDishes = [];
 
       // Build All Regional Airbases & Runways
       for (const base of AIRBASES) {
@@ -1109,98 +1074,61 @@
         const runwayWidth = base.width;
         const halfLen = runwayLength / 2;
 
-        // Runway Asphalt Surface (elevated cleanly above ground at y = 0.22m)
-        const runwayGeo = new THREE.PlaneGeometry(runwayWidth, runwayLength, 1, 32);
+        // Runway Asphalt Surface
+        const runwayGeo = new THREE.PlaneGeometry(runwayWidth, runwayLength);
         runwayGeo.rotateX(-Math.PI / 2);
         const runway = new THREE.Mesh(runwayGeo, runwayMat);
-        runway.position.y = 0.22;
+        runway.position.y = 0.28;
         runway.receiveShadow = true;
-        runway.renderOrder = 2;
+        runway.renderOrder = 1;
         baseGroup.add(runway);
 
-        // Parallel Taxiway & Connecting Turnoffs
-        const taxiX = runwayWidth / 2 + 26;
-        const taxiGeo = new THREE.PlaneGeometry(14, runwayLength - 120, 1, 24);
-        taxiGeo.rotateX(-Math.PI / 2);
-        const taxiway = new THREE.Mesh(taxiGeo, taxiwayMat);
-        taxiway.position.set(taxiX, 0.20, 0);
-        taxiway.receiveShadow = true;
-        baseGroup.add(taxiway);
-
-        const taxiLineGeo = new THREE.PlaneGeometry(0.45, runwayLength - 140, 1, 24);
-        taxiLineGeo.rotateX(-Math.PI / 2);
-        const taxiLine = new THREE.Mesh(taxiLineGeo, taxiCenterMat);
-        taxiLine.position.set(taxiX, 0.34, 0);
-        baseGroup.add(taxiLine);
-
-        for (const zConn of [-halfLen + 120, -halfLen * 0.33, 0, halfLen * 0.33, halfLen - 120]) {
-          const conn = new THREE.Mesh(new THREE.PlaneGeometry(28, 12), taxiwayMat);
-          conn.rotation.x = -Math.PI / 2;
-          conn.position.set(runwayWidth / 2 + 13, 0.20, zConn);
-          baseGroup.add(conn);
-        }
-
-        // Paved Military Apron / Ramp
-        const apronLen = Math.max(420, base.hangars * 145);
-        const apron = new THREE.Mesh(new THREE.PlaneGeometry(65, apronLen), taxiwayMat);
-        apron.rotation.x = -Math.PI / 2;
-        apron.position.set(taxiX + 36, 0.19, halfLen - 220 - apronLen * 0.4);
-        apron.receiveShadow = true;
-        baseGroup.add(apron);
-
-        // Side Edge Stripes (elevated cleanly above asphalt at y = 0.36m)
-        const edgeGeo = new THREE.PlaneGeometry(1.1, runwayLength - 10, 1, 32);
+        // Side Edge Stripes
+        const edgeGeo = new THREE.PlaneGeometry(1.1, runwayLength - 10);
         edgeGeo.rotateX(-Math.PI / 2);
         const leftEdge = new THREE.Mesh(edgeGeo, stripeMat);
-        leftEdge.position.set(-runwayWidth / 2 + 1.5, 0.36, 0);
-        leftEdge.renderOrder = 3;
+        leftEdge.position.set(-runwayWidth / 2 + 1.5, 0.42, 0);
+        leftEdge.renderOrder = 2;
         const rightEdge = new THREE.Mesh(edgeGeo, stripeMat);
-        rightEdge.position.set(runwayWidth / 2 - 1.5, 0.36, 0);
-        rightEdge.renderOrder = 3;
+        rightEdge.position.set(runwayWidth / 2 - 1.5, 0.42, 0);
+        rightEdge.renderOrder = 2;
         baseGroup.add(leftEdge, rightEdge);
 
-        // Threshold Piano Keys (Both ends at y = 0.36m)
+        // Threshold Piano Keys (Both ends)
         const keyGeo = new THREE.PlaneGeometry(1.8, 28);
         keyGeo.rotateX(-Math.PI / 2);
         for (const endZ of [halfLen - 22, -halfLen + 22]) {
           for (let k = -5; k <= 5; k++) {
             if (k === 0) continue;
             const key = new THREE.Mesh(keyGeo, stripeMat);
-            key.position.set(k * 3.5, 0.36, endZ);
-            key.renderOrder = 3;
+            key.position.set(k * 3.5, 0.42, endZ);
+            key.renderOrder = 2;
             baseGroup.add(key);
           }
         }
 
-        // Dashed Centerline (at y = 0.36m)
+        // Dashed Centerline
         const dashGeo = new THREE.PlaneGeometry(1.2, 24);
         dashGeo.rotateX(-Math.PI / 2);
         for (let z = halfLen - 70; z > -halfLen + 70; z -= 55) {
           const dash = new THREE.Mesh(dashGeo, stripeMat);
-          dash.position.set(0, 0.36, z);
-          dash.renderOrder = 3;
+          dash.position.set(0, 0.42, z);
+          dash.renderOrder = 2;
           baseGroup.add(dash);
         }
 
         // Runway Edge Lights & Green Threshold Bar
-        for (let z = halfLen - 10; z >= -halfLen + 10; z -= 75) {
+        for (let z = halfLen - 10; z >= -halfLen + 10; z -= 95) {
           for (const side of [-1, 1]) {
             const bulb = new THREE.Mesh(edgeLightGeo, edgeLightMat);
-            bulb.position.set(side * (runwayWidth / 2 + 1.2), 0.55, z);
+            bulb.position.set(side * (runwayWidth / 2 + 1.2), 0.50, z);
             baseGroup.add(bulb);
           }
         }
-        for (let x = -runwayWidth / 2 + 3; x <= runwayWidth / 2 - 3; x += 4.5) {
+        for (let x = -runwayWidth / 2 + 3; x <= runwayWidth / 2 - 3; x += 5.5) {
           const gBulb = new THREE.Mesh(edgeLightGeo, greenLightMat);
-          gBulb.position.set(x, 0.55, halfLen - 2);
+          gBulb.position.set(x, 0.50, halfLen - 2);
           baseGroup.add(gBulb);
-        }
-
-        // High-Visibility Approach Lead-In Light Rabbit & Sky Beacon
-        for (let a = 1; a <= 8; a++) {
-          const appLight = new THREE.Mesh(new THREE.SphereGeometry(0.75, 6, 6), greenLightMat);
-          appLight.position.set(0, 1.2 + a * 0.4, halfLen + a * 65);
-          baseGroup.add(appLight);
         }
 
         // VASI Approach Glide-Slope Lights (Left side near threshold)
@@ -1212,51 +1140,25 @@
 
         // Airbase Hangars & Control Tower
         for (let h = 0; h < base.hangars; h++) {
-          const hz = halfLen - 260 - h * 145;
-          const hx = taxiX + 68;
-          const hangar = new THREE.Mesh(new THREE.BoxGeometry(30, 12, 24), hangarMat);
-          hangar.position.set(hx, 6.0, hz);
+          const hangar = new THREE.Mesh(new THREE.BoxGeometry(28, 11, 22), hangarMat);
+          hangar.position.set(runwayWidth / 2 + 48, 5.5, halfLen - 260 - h * 150);
           hangar.castShadow = true;
           hangar.receiveShadow = true;
 
-          const roof = new THREE.Mesh(new THREE.CylinderGeometry(15, 15, 24, 12, 1, false, 0, Math.PI), roofMat);
+          const roof = new THREE.Mesh(new THREE.CylinderGeometry(14, 14, 22, 12, 1, false, 0, Math.PI), roofMat);
           roof.rotation.z = Math.PI / 2;
           roof.rotation.y = Math.PI / 2;
-          roof.position.set(hx, 12.0, hz);
+          roof.position.set(runwayWidth / 2 + 48, 11, halfLen - 260 - h * 150);
           baseGroup.add(hangar, roof);
         }
 
-        // Aviation Fuel Storage Farm & Barracks
-        for (let f = 0; f < 3; f++) {
-          const tank = new THREE.Mesh(new THREE.CylinderGeometry(6.5, 6.5, 9, 14), fuelTankMat);
-          tank.position.set(taxiX + 74, 4.5, -halfLen + 260 + f * 24);
-          tank.castShadow = true;
-          baseGroup.add(tank);
-        }
-
-        // Rotating Military Surveillance Radar Tower
-        if (base.hasRadar) {
-          const radarPedestal = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 4.5, 24, 10), hangarMat);
-          radarPedestal.position.set(-runwayWidth / 2 - 42, 12, -180);
-          const radarDish = new THREE.Mesh(new THREE.BoxGeometry(14, 3.2, 1.2), radarDishMat);
-          radarDish.position.set(-runwayWidth / 2 - 42, 26, -180);
-          baseGroup.add(radarPedestal, radarDish);
-          animatedRadarDishes.push(radarDish);
-        }
-
-        // Air Traffic Control Tower + Rotating Aerodrome Beacon Beam
-        const towerX = taxiX + 46;
-        const towerShaft = new THREE.Mesh(new THREE.BoxGeometry(9, 32, 9), hangarMat);
-        towerShaft.position.set(towerX, 16, 0);
-        const towerCab = new THREE.Mesh(new THREE.CylinderGeometry(7.2, 5.8, 5.0, 8), towerGlassMat);
-        towerCab.position.set(towerX, 33.5, 0);
-        const towerRoof = new THREE.Mesh(new THREE.ConeGeometry(8.0, 2.5, 8), roofMat);
-        towerRoof.position.set(towerX, 37.2, 0);
-        const beaconOrb = new THREE.Mesh(new THREE.SphereGeometry(1.1, 8, 8), greenLightMat);
-        beaconOrb.position.set(towerX, 39.2, 0);
-        const beaconHalo = new THREE.Mesh(new THREE.SphereGeometry(7.5, 10, 10), beaconGlowMat);
-        beaconHalo.position.set(towerX, 39.2, 0);
-        baseGroup.add(towerShaft, towerCab, towerRoof, beaconOrb, beaconHalo);
+        const towerShaft = new THREE.Mesh(new THREE.BoxGeometry(8, 28, 8), hangarMat);
+        towerShaft.position.set(runwayWidth / 2 + 45, 14, 0);
+        const towerCab = new THREE.Mesh(new THREE.CylinderGeometry(6.5, 5.2, 4.5, 8), towerGlassMat);
+        towerCab.position.set(runwayWidth / 2 + 45, 29.5, 0);
+        const towerRoof = new THREE.Mesh(new THREE.ConeGeometry(7.2, 2.2, 8), roofMat);
+        towerRoof.position.set(runwayWidth / 2 + 45, 32.8, 0);
+        baseGroup.add(towerShaft, towerCab, towerRoof);
 
         envGroup.add(baseGroup);
       }
@@ -1341,520 +1243,12 @@
       }
 
       scene.add(envGroup);
-      return { animatedRadarDishes };
     }
-    const envObjects = buildEnvironment();
+    buildEnvironment();
 
     // --------------------------------------------------------------------------
-    // 4. PROCEDURAL NORTHROP T-38 TALON 3D AIRCRAFT MODEL & DETAILED COCKPIT
+    // 4. PROCEDURAL NORTHROP T-38 TALON 3D AIRCRAFT MODEL
     // --------------------------------------------------------------------------
-    function createCockpitCanvasTextures() {
-      // 1. Center Analog Flight Instrument Cluster Canvas
-      const centerCanvas = document.createElement('canvas');
-      centerCanvas.width = 512;
-      centerCanvas.height = 384;
-      const cCtx = centerCanvas.getContext('2d');
-      const centerTex = new THREE.CanvasTexture(centerCanvas);
-
-      // 2. Left & Right Digital Multi-Function Displays (MFDs)
-      const leftMfdCanvas = document.createElement('canvas');
-      leftMfdCanvas.width = 256;
-      leftMfdCanvas.height = 256;
-      const lCtx = leftMfdCanvas.getContext('2d');
-      const leftMfdTex = new THREE.CanvasTexture(leftMfdCanvas);
-
-      const rightMfdCanvas = document.createElement('canvas');
-      rightMfdCanvas.width = 256;
-      rightMfdCanvas.height = 256;
-      const rCtx = rightMfdCanvas.getContext('2d');
-      const rightMfdTex = new THREE.CanvasTexture(rightMfdCanvas);
-
-      function drawDialBezel(ctx, cx, cy, r, title) {
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(cx, cy, r + 5, 0, Math.PI * 2);
-        ctx.fillStyle = '#0e1318';
-        ctx.fill();
-        ctx.lineWidth = 3;
-        ctx.strokeStyle = '#38434f';
-        ctx.stroke();
-
-        ctx.beginPath();
-        ctx.arc(cx, cy, r, 0, Math.PI * 2);
-        ctx.fillStyle = '#080c10';
-        ctx.fill();
-
-        for (let a = 0; a < 12; a++) {
-          const ang = (a / 12) * Math.PI * 2 - Math.PI / 2;
-          ctx.beginPath();
-          ctx.moveTo(cx + Math.cos(ang) * (r - 8), cy + Math.sin(ang) * (r - 8));
-          ctx.lineTo(cx + Math.cos(ang) * (r - 2), cy + Math.sin(ang) * (r - 2));
-          ctx.strokeStyle = '#b9f5c8';
-          ctx.lineWidth = a % 3 === 0 ? 2.5 : 1.2;
-          ctx.stroke();
-        }
-
-        ctx.fillStyle = '#00ff66';
-        ctx.font = 'bold 11px monospace';
-        ctx.textAlign = 'center';
-        ctx.fillText(title, cx, cy + r - 14);
-        ctx.restore();
-      }
-
-      function updateCockpitTextures(st) {
-        // --- CENTER ANALOG CLUSTER ---
-        cCtx.fillStyle = '#14191f';
-        cCtx.fillRect(0, 0, 512, 384);
-
-        // Standby Attitude Indicator (Artificial Horizon) - Top Center
-        const adiX = 256, adiY = 108, adiR = 72;
-        cCtx.save();
-        cCtx.beginPath();
-        cCtx.arc(adiX, adiY, adiR, 0, Math.PI * 2);
-        cCtx.clip();
-        cCtx.translate(adiX, adiY);
-        cCtx.rotate(-st.rollDeg * DEG2RAD);
-        const pitchShift = THREE.MathUtils.clamp(st.pitchDeg * 1.4, -55, 55);
-        cCtx.fillStyle = '#1a66b8';
-        cCtx.fillRect(-120, -120 + pitchShift, 240, 120);
-        cCtx.fillStyle = '#6e4726';
-        cCtx.fillRect(-120, pitchShift, 240, 120);
-        cCtx.strokeStyle = '#ffffff';
-        cCtx.lineWidth = 2.5;
-        cCtx.beginPath();
-        cCtx.moveTo(-100, pitchShift);
-        cCtx.lineTo(100, pitchShift);
-        cCtx.stroke();
-        cCtx.restore();
-        drawDialBezel(cCtx, adiX, adiY, adiR, 'STBY ADI');
-        // Fixed yellow aircraft gull-wing symbol on ADI
-        cCtx.strokeStyle = '#ffcc00';
-        cCtx.lineWidth = 3;
-        cCtx.beginPath();
-        cCtx.moveTo(adiX - 28, adiY);
-        cCtx.lineTo(adiX - 10, adiY);
-        cCtx.lineTo(adiX, adiY + 7);
-        cCtx.lineTo(adiX + 10, adiY);
-        cCtx.lineTo(adiX + 28, adiY);
-        cCtx.stroke();
-
-        // Airspeed / Mach Gauge - Top Left
-        const asiX = 102, asiY = 108, asiR = 62;
-        drawDialBezel(cCtx, asiX, asiY, asiR, 'KIAS');
-        const asiAngle = -Math.PI / 2 + Math.min(1.0, st.knots / 750) * Math.PI * 1.85;
-        cCtx.strokeStyle = '#ffffff';
-        cCtx.lineWidth = 3;
-        cCtx.beginPath();
-        cCtx.moveTo(asiX, asiY);
-        cCtx.lineTo(asiX + Math.cos(asiAngle) * (asiR - 12), asiY + Math.sin(asiAngle) * (asiR - 12));
-        cCtx.stroke();
-        cCtx.fillStyle = '#00ff66';
-        cCtx.font = 'bold 14px monospace';
-        cCtx.textAlign = 'center';
-        cCtx.fillText(Math.round(st.knots).toString().padStart(3, '0'), asiX, asiY + 22);
-
-        // Barometric Altimeter - Top Right
-        const altX = 410, altY = 108, altR = 62;
-        drawDialBezel(cCtx, altX, altY, altR, 'ALT FT');
-        const altAngle = -Math.PI / 2 + ((st.altitudeFeet % 10000) / 10000) * Math.PI * 2;
-        cCtx.strokeStyle = '#ffffff';
-        cCtx.lineWidth = 3;
-        cCtx.beginPath();
-        cCtx.moveTo(altX, altY);
-        cCtx.lineTo(altX + Math.cos(altAngle) * (altR - 12), altY + Math.sin(altAngle) * (altR - 12));
-        cCtx.stroke();
-        cCtx.fillStyle = '#00ff66';
-        cCtx.font = 'bold 13px monospace';
-        cCtx.textAlign = 'center';
-        cCtx.fillText(Math.round(st.altitudeFeet).toString(), altX, altY + 22);
-
-        // Horizontal Situation Indicator (HSI Compass Rose) - Bottom Center
-        const hsiX = 256, hsiY = 278, hsiR = 74;
-        drawDialBezel(cCtx, hsiX, hsiY, hsiR, 'HSI');
-        cCtx.save();
-        cCtx.translate(hsiX, hsiY);
-        cCtx.rotate(-st.headingDeg * DEG2RAD);
-        cCtx.fillStyle = '#00ff66';
-        cCtx.font = 'bold 13px monospace';
-        cCtx.textAlign = 'center';
-        cCtx.fillText('N', 0, -hsiR + 22);
-        cCtx.fillText('E', hsiR - 20, 4);
-        cCtx.fillText('S', 0, hsiR - 14);
-        cCtx.fillText('W', -hsiR + 20, 4);
-        // Lubber needle
-        cCtx.strokeStyle = '#ffaa00';
-        cCtx.lineWidth = 2.5;
-        cCtx.beginPath();
-        cCtx.moveTo(0, -hsiR + 26);
-        cCtx.lineTo(0, hsiR - 26);
-        cCtx.stroke();
-        cCtx.restore();
-
-        // Twin J85 Engine RPM & EGT Gauges - Bottom Left & Bottom Right
-        const engLeftX = 102, engRightX = 410, engY = 278, engR = 54;
-        drawDialBezel(cCtx, engLeftX, engY, engR, 'L J85 RPM');
-        drawDialBezel(cCtx, engRightX, engY, engR, 'R J85 RPM');
-        const rpmPct = Math.round(st.throttle * 100);
-        const rpmAng = -Math.PI * 0.85 + st.throttle * Math.PI * 1.7;
-
-        for (const [ex, alive] of [[engLeftX, st.parts.leftEngine], [engRightX, st.parts.rightEngine]]) {
-          cCtx.strokeStyle = alive ? (st.throttle > 0.8 ? '#ffaa00' : '#00ff66') : '#ff2a2a';
-          cCtx.lineWidth = 3;
-          cCtx.beginPath();
-          cCtx.moveTo(ex, engY);
-          cCtx.lineTo(ex + Math.cos(rpmAng) * (engR - 12), engY + Math.sin(rpmAng) * (engR - 12));
-          cCtx.stroke();
-          cCtx.fillStyle = alive ? '#00ff66' : '#ff2a2a';
-          cCtx.font = 'bold 13px monospace';
-          cCtx.textAlign = 'center';
-          cCtx.fillText(alive ? `${rpmPct}%` : 'FAIL', ex, engY + 18);
-        }
-
-        centerTex.needsUpdate = true;
-
-        // --- LEFT MFD: TACTICAL RADAR & AIRBASE MAP ---
-        lCtx.fillStyle = '#031208';
-        lCtx.fillRect(0, 0, 256, 256);
-        lCtx.strokeStyle = '#00ff41';
-        lCtx.lineWidth = 2;
-        lCtx.strokeRect(4, 4, 248, 248);
-
-        const rCx = 128, rCy = 136;
-        lCtx.strokeStyle = 'rgba(0, 255, 65, 0.35)';
-        lCtx.lineWidth = 1.2;
-        for (const rad of [36, 72, 104]) {
-          lCtx.beginPath();
-          lCtx.arc(rCx, rCy, rad, 0, Math.PI * 2);
-          lCtx.stroke();
-        }
-        // Aircraft center symbol
-        lCtx.strokeStyle = '#ffffff';
-        lCtx.lineWidth = 2;
-        lCtx.beginPath();
-        lCtx.moveTo(rCx, rCy - 8);
-        lCtx.lineTo(rCx, rCy + 8);
-        lCtx.moveTo(rCx - 8, rCy + 2);
-        lCtx.lineTo(rCx + 8, rCy + 2);
-        lCtx.stroke();
-
-        // Plot nearby military airbases rotated relative to jet heading
-        const hdgRad = st.headingDeg * DEG2RAD;
-        const cosH = Math.cos(hdgRad);
-        const sinH = Math.sin(hdgRad);
-        const radarRangeM = 28000;
-        for (let b = 0; b < AIRBASES.length; b++) {
-          const base = AIRBASES[b];
-          const dx = base.x - st.position.x;
-          const dz = base.z - st.position.z;
-          // Rotate world offset into aircraft nose-up frame (-Z is forward)
-          const relRight = dx * cosH + dz * sinH;
-          const relFwd = -dx * sinH + dz * cosH;
-          const dist = Math.hypot(relRight, relFwd);
-          if (dist < radarRangeM) {
-            const px = rCx + (relRight / radarRangeM) * 102;
-            const py = rCy - (relFwd / radarRangeM) * 102;
-            lCtx.fillStyle = '#00ff66';
-            lCtx.fillRect(px - 4, py - 4, 8, 8);
-            lCtx.font = 'bold 9px monospace';
-            lCtx.fillText(base.name.split(' ')[0], px + 6, py + 3);
-          }
-        }
-        lCtx.fillStyle = '#00ff41';
-        lCtx.font = 'bold 12px monospace';
-        lCtx.fillText('NAV RADAR  15NM', 12, 20);
-        leftMfdTex.needsUpdate = true;
-
-        // --- RIGHT MFD: SYSTEMS & CAUTION ANNUNCIATOR PANEL ---
-        rCtx.fillStyle = '#031208';
-        rCtx.fillRect(0, 0, 256, 256);
-        rCtx.strokeStyle = '#00ff41';
-        rCtx.lineWidth = 2;
-        rCtx.strokeRect(4, 4, 248, 248);
-
-        rCtx.fillStyle = '#00ff41';
-        rCtx.font = 'bold 12px monospace';
-        rCtx.fillText('T-38A SYS / CAUTIONS', 12, 20);
-
-        const items = [
-          { label: 'L WING STRUCT', ok: st.parts.leftWing },
-          { label: 'R WING STRUCT', ok: st.parts.rightWing },
-          { label: 'L J85 TURBINE', ok: st.parts.leftEngine },
-          { label: 'R J85 TURBINE', ok: st.parts.rightEngine },
-          { label: 'TAIL / STAB',   ok: st.parts.tail },
-          { label: 'LDG GEAR HYD',  ok: st.parts.landingGear },
-          { label: 'STALL / AOA',   ok: !st.isStalling }
-        ];
-        items.forEach((it, idx) => {
-          const yPos = 48 + idx * 27;
-          rCtx.fillStyle = it.ok ? 'rgba(0, 255, 65, 0.14)' : 'rgba(255, 42, 42, 0.35)';
-          rCtx.fillRect(14, yPos - 15, 228, 21);
-          rCtx.strokeStyle = it.ok ? '#00ff41' : '#ff2a2a';
-          rCtx.lineWidth = 1;
-          rCtx.strokeRect(14, yPos - 15, 228, 21);
-          rCtx.fillStyle = it.ok ? '#00ff41' : '#ff4444';
-          rCtx.font = 'bold 12px monospace';
-          rCtx.fillText(`${it.label}: ${it.ok ? 'NORM' : 'FAIL'}`, 22, yPos);
-        });
-        rightMfdTex.needsUpdate = true;
-      }
-
-      return { centerTex, leftMfdTex, rightMfdTex, updateCockpitTextures };
-    }
-
-    function createT38CockpitInterior(cockpitTextures) {
-      const cockpitGroup = new THREE.Group();
-      // Keep cockpit in aircraft-local coordinates so it is always transformed identically to the jet
-      cockpitGroup.position.set(0, 0, 0);
-
-      const eyeLocal = new THREE.Vector3(0, 0.72, -2.75);
-
-      const matteBlackMat = new THREE.MeshStandardMaterial({
-        color: 0x161a1f,
-        roughness: 0.85,
-        metalness: 0.15
-      });
-      const tubWallMat = new THREE.MeshStandardMaterial({
-        color: 0x1f252d,
-        roughness: 0.72,
-        metalness: 0.25,
-        side: THREE.DoubleSide
-      });
-      const frameMetalMat = new THREE.MeshStandardMaterial({
-        color: 0x262d36,
-        roughness: 0.45,
-        metalness: 0.65
-      });
-      const accentTrimMat = new THREE.MeshStandardMaterial({
-        color: 0xc8232c,
-        roughness: 0.4,
-        metalness: 0.2
-      });
-      const glassTintMat = new THREE.MeshPhysicalMaterial({
-        color: 0x88d4ff,
-        transparent: true,
-        opacity: 0.16,
-        roughness: 0.05,
-        metalness: 0.1,
-        depthWrite: false,
-        side: THREE.DoubleSide
-      });
-      const hudGlassMat = new THREE.MeshBasicMaterial({
-        color: 0x00ff66,
-        transparent: true,
-        opacity: 0.20,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-        side: THREE.DoubleSide
-      });
-
-      // Helper to position cockpit parts relative to pilot eyeLocal
-      const atEye = (dx, dy, dz) => new THREE.Vector3(eyeLocal.x + dx, eyeLocal.y + dy, eyeLocal.z + dz);
-
-      // 0. Completely Sealed Fuselage Cockpit Tub (Floor, Curved Lower Hull, Forward & Rear Bulkheads)
-      const lowerHullGeo = new THREE.CylinderGeometry(0.49, 0.49, 1.85, 28, 1, false, Math.PI * 0.5, Math.PI);
-      lowerHullGeo.rotateX(Math.PI / 2);
-      const lowerHull = new THREE.Mesh(lowerHullGeo, tubWallMat);
-      lowerHull.position.copy(atEye(0, -0.18, -0.22));
-      cockpitGroup.add(lowerHull);
-
-      // Solid Cockpit Floor & Footwell Deck
-      const cockpitFloor = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.06, 1.80), matteBlackMat);
-      cockpitFloor.position.copy(atEye(0, -0.64, -0.22));
-      cockpitGroup.add(cockpitFloor);
-
-      // Forward Firewall Bulkhead
-      const fwdBulkhead = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.56, 0.08), tubWallMat);
-      fwdBulkhead.position.copy(atEye(0, -0.44, -0.78));
-      cockpitGroup.add(fwdBulkhead);
-
-      // Rear Ejection Seat Bulkhead & Headrest Framing
-      const rearBulkhead = new THREE.Mesh(new THREE.CylinderGeometry(0.49, 0.49, 0.08, 24), tubWallMat);
-      rearBulkhead.rotation.x = Math.PI / 2;
-      rearBulkhead.position.copy(atEye(0, -0.18, 0.62));
-      cockpitGroup.add(rearBulkhead);
-
-      const seatBack = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.62, 0.12), matteBlackMat);
-      seatBack.position.copy(atEye(0, -0.24, 0.34));
-      seatBack.rotation.x = -0.14;
-      const headRest = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.20, 0.14), accentTrimMat);
-      headRest.position.copy(atEye(0, 0.12, 0.39));
-      cockpitGroup.add(seatBack, headRest);
-
-      // 1. Wrap-Around Glare Shield & Angled Main Instrument Panel
-      const glareShield = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.055, 0.42), matteBlackMat);
-      glareShield.position.copy(atEye(0, -0.21, -0.68));
-      glareShield.rotation.x = 0.06;
-      cockpitGroup.add(glareShield);
-
-      const glareLip = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.48, 0.06, 24, 1, false, -Math.PI * 0.5, Math.PI), frameMetalMat);
-      glareLip.rotation.x = Math.PI / 2;
-      glareLip.scale.set(1.0, 0.52, 1.0);
-      glareLip.position.copy(atEye(0, -0.21, -0.50));
-      cockpitGroup.add(glareLip);
-
-      const mainPanelBacking = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.38, 0.10), matteBlackMat);
-      mainPanelBacking.position.copy(atEye(0, -0.40, -0.69));
-      mainPanelBacking.rotation.x = -0.22;
-      cockpitGroup.add(mainPanelBacking);
-
-      // Center Analog Instrument Screen
-      const centerScreen = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.34, 0.255),
-        new THREE.MeshBasicMaterial({ map: cockpitTextures.centerTex })
-      );
-      centerScreen.position.copy(atEye(0, -0.39, -0.635));
-      centerScreen.rotation.x = -0.22;
-      cockpitGroup.add(centerScreen);
-
-      // Left & Right Digital MFDs angled inward toward the pilot
-      const leftMfdMesh = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.19, 0.19),
-        new THREE.MeshBasicMaterial({ map: cockpitTextures.leftMfdTex })
-      );
-      leftMfdMesh.position.copy(atEye(-0.285, -0.395, -0.605));
-      leftMfdMesh.rotation.set(-0.20, 0.22, 0);
-      cockpitGroup.add(leftMfdMesh);
-
-      const rightMfdMesh = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.19, 0.19),
-        new THREE.MeshBasicMaterial({ map: cockpitTextures.rightMfdTex })
-      );
-      rightMfdMesh.position.copy(atEye(0.285, -0.395, -0.605));
-      rightMfdMesh.rotation.set(-0.20, -0.22, 0);
-      cockpitGroup.add(rightMfdMesh);
-
-      // 2. HUD Combiner Glass & Projector Housing above Glare Shield
-      const hudProjector = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.045, 0.20), frameMetalMat);
-      hudProjector.position.copy(atEye(0, -0.18, -0.62));
-      cockpitGroup.add(hudProjector);
-
-      const hudCombiner = new THREE.Mesh(new THREE.PlaneGeometry(0.23, 0.175), hudGlassMat);
-      hudCombiner.position.copy(atEye(0, -0.072, -0.58));
-      hudCombiner.rotation.x = -0.48;
-      cockpitGroup.add(hudCombiner);
-
-      const hudFrameLeft = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.185, 8), frameMetalMat);
-      hudFrameLeft.position.copy(atEye(-0.115, -0.072, -0.58));
-      hudFrameLeft.rotation.x = -0.48;
-      const hudFrameRight = hudFrameLeft.clone();
-      hudFrameRight.position.copy(atEye(0.115, -0.072, -0.58));
-      cockpitGroup.add(hudFrameLeft, hudFrameRight);
-
-      // 3. Sealed Side Consoles, Side Wall Panels, Control Stick & Twin Throttle Quadrants
-      for (const side of [-1, 1]) {
-        const sideWall = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.48, 1.55), tubWallMat);
-        sideWall.position.copy(atEye(side * 0.46, -0.40, -0.15));
-        cockpitGroup.add(sideWall);
-
-        const consoleBox = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.28, 1.25), matteBlackMat);
-        consoleBox.position.copy(atEye(side * 0.36, -0.48, -0.14));
-        cockpitGroup.add(consoleBox);
-
-        const switchGlow = new THREE.Mesh(
-          new THREE.PlaneGeometry(0.13, 0.85),
-          new THREE.MeshBasicMaterial({ color: 0x0a3818 })
-        );
-        switchGlow.rotation.x = -Math.PI / 2;
-        switchGlow.position.copy(atEye(side * 0.35, -0.338, -0.14));
-        cockpitGroup.add(switchGlow);
-
-        const sill = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.055, 1.55), frameMetalMat);
-        sill.position.copy(atEye(side * 0.455, -0.175, -0.15));
-        cockpitGroup.add(sill);
-
-        const sealStrip = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.025, 1.52), accentTrimMat);
-        sealStrip.position.copy(atEye(side * 0.435, -0.145, -0.15));
-        cockpitGroup.add(sealStrip);
-      }
-
-      // Twin J85 Throttle Levers (Left Console)
-      const throttleGroup = new THREE.Group();
-      throttleGroup.position.copy(atEye(-0.33, -0.34, -0.24));
-      for (const tOff of [-0.025, 0.025]) {
-        const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.14, 8), frameMetalMat);
-        arm.position.set(tOff, 0.06, 0);
-        const grip = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.026, 0.055), frameMetalMat);
-        grip.position.set(tOff, 0.13, -0.01);
-        throttleGroup.add(arm, grip);
-      }
-      cockpitGroup.add(throttleGroup);
-
-      // Center Fighter Control Stick & Boot
-      const stickBoot = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.06, 0.07, 12), matteBlackMat);
-      stickBoot.position.copy(atEye(0, -0.59, -0.36));
-      cockpitGroup.add(stickBoot);
-
-      const stickGroup = new THREE.Group();
-      stickGroup.position.copy(atEye(0, -0.58, -0.36));
-      const stickShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.016, 0.26, 10), frameMetalMat);
-      stickShaft.position.y = 0.12;
-      const stickGrip = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.09, 0.042), matteBlackMat);
-      stickGrip.position.set(0, 0.24, 0.01);
-      stickGrip.rotation.x = 0.18;
-      stickGroup.add(stickShaft, stickGrip);
-      cockpitGroup.add(stickGroup);
-
-      // 4. T-38 Windshield Bow Frame, Canopy Mirrors & Sealed Curved Canopy Glass
-      const bowArchGeo = new THREE.TorusGeometry(0.465, 0.026, 12, 32, Math.PI);
-      const frontBow = new THREE.Mesh(bowArchGeo, frameMetalMat);
-      frontBow.position.copy(atEye(0, -0.175, -0.52));
-      frontBow.rotation.x = -0.32;
-      frontBow.scale.set(0.98, 1.06, 1.0);
-      cockpitGroup.add(frontBow);
-
-      const wetCompass = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.045, 0.055), matteBlackMat);
-      wetCompass.position.copy(atEye(0, 0.275, -0.62));
-      cockpitGroup.add(wetCompass);
-
-      for (const mSide of [-1, 1]) {
-        const mirrorHousing = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.038, 0.022), frameMetalMat);
-        mirrorHousing.position.copy(atEye(mSide * 0.23, 0.20, -0.58));
-        mirrorHousing.rotation.set(0.15, mSide * -0.35, mSide * -0.25);
-        cockpitGroup.add(mirrorHousing);
-      }
-
-      const centerSpine = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.015, 0.36, 8), frameMetalMat);
-      centerSpine.position.copy(atEye(0, 0.22, -0.62));
-      centerSpine.rotation.x = 0.54;
-      cockpitGroup.add(centerSpine);
-
-      const rearBow = new THREE.Mesh(bowArchGeo, frameMetalMat);
-      rearBow.position.copy(atEye(0, -0.175, 0.58));
-      rearBow.scale.set(0.99, 1.12, 1.0);
-      cockpitGroup.add(rearBow);
-
-      const canopyGlassGeo = new THREE.CylinderGeometry(0.46, 0.48, 1.48, 28, 1, true, -Math.PI * 0.5, Math.PI);
-      canopyGlassGeo.rotateX(Math.PI / 2);
-      const canopyGlass = new THREE.Mesh(canopyGlassGeo, glassTintMat);
-      canopyGlass.position.copy(atEye(0, -0.175, -0.14));
-      cockpitGroup.add(canopyGlass);
-
-      const noseCowling = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.18, 0.48, 1.65, 22),
-        new THREE.MeshStandardMaterial({ color: 0x1e2329, roughness: 0.65 })
-      );
-      noseCowling.rotation.x = Math.PI / 2;
-      noseCowling.position.copy(atEye(0, -0.38, -1.55));
-      cockpitGroup.add(noseCowling);
-
-      cockpitGroup.visible = false;
-      scene.add(cockpitGroup);
-
-      return {
-        group: cockpitGroup,
-        throttleGroup,
-        stickGroup,
-        updateTextures: cockpitTextures.updateCockpitTextures
-      };
-    }
-
-    const cockpitTextures = createCockpitCanvasTextures();
-    const cockpit = createT38CockpitInterior(cockpitTextures);
-    cockpit.group.frustumCulled = false;
-    cockpit.group.traverse((obj) => {
-      if (obj.isMesh) obj.frustumCulled = false;
-    });
-
     function createT38Talon() {
       const aircraft = new THREE.Group();
 
@@ -1951,7 +1345,7 @@
       canopyMesh.position.set(0, 0.42, -1.65);
       aircraft.add(canopyMesh);
 
-      // 4C. Twin Side-Mounted Engine Air Intakes & Nacelles
+      // 4C. Twin Side-Mounted Engine Air Intakes & Nacelles (Grouped separately for localized breakage)
       const leftEngineGroup = new THREE.Group();
       const rightEngineGroup = new THREE.Group();
       for (const side of [-1, 1]) {
@@ -1971,7 +1365,7 @@
         aircraft.add(targetGroup);
       }
 
-      // 4D. Thin Swept Main Wings, Animated Ailerons & Wingtip Navigation Pods
+      // 4D. Thin Swept Main Wings, Animated Ailerons & Wingtip Navigation Pods (Separate Left/Right Wing Groups)
       const wingShape = new THREE.Shape();
       wingShape.moveTo(0.55, -0.60);
       wingShape.lineTo(3.95,  1.25);
@@ -2049,7 +1443,7 @@
       strobeHalo.position.copy(strobeBulb.position);
       aircraft.add(strobeBulb, strobeHalo);
 
-      // 4E. Tall Swept Vertical Stabilizer, Rudder & All-Moving Horizontal Stabilators
+      // 4E. Tall Swept Vertical Stabilizer, Rudder & All-Moving Horizontal Stabilators (Grouped as Tail Assembly)
       const tailGroup = new THREE.Group();
       const vTailShape = new THREE.Shape();
       vTailShape.moveTo(0, 0);
@@ -2257,7 +1651,7 @@
     const talon = createT38Talon();
 
     // --------------------------------------------------------------------------
-    // 4G2. ZERO-GC OBJECT-POOLED PARTICLE SYSTEM
+    // 4G2. ZERO-GC OBJECT-POOLED PARTICLE SYSTEM (NO RUNTIME ALLOCATION LAGS)
     // --------------------------------------------------------------------------
     const PARTICLE_POOL_SIZE = 140;
     const fxSphereGeo = new THREE.DodecahedronGeometry(1, 0);
@@ -2444,6 +1838,7 @@
       }
     }
 
+    // Procedural Web Audio API Twin-Jet Turbine & Afterburner Synthesizer
     const jetAudio = {
       ctx: null,
       enabled: false,
@@ -2459,6 +1854,7 @@
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         jetAudio.ctx = new AudioCtx();
 
+        // High-frequency compressor whine
         jetAudio.turbineOsc = jetAudio.ctx.createOscillator();
         jetAudio.turbineOsc.type = 'sawtooth';
         jetAudio.turbineOsc.frequency.value = 140;
@@ -2471,6 +1867,7 @@
         jetAudio.turbineOsc.connect(whineFilter).connect(jetAudio.turbineGain).connect(jetAudio.ctx.destination);
         jetAudio.turbineOsc.start();
 
+        // Low-frequency jet exhaust & afterburner roar (filtered white noise)
         const bufferSize = jetAudio.ctx.sampleRate * 2;
         const noiseBuffer = jetAudio.ctx.createBuffer(1, bufferSize, jetAudio.ctx.sampleRate);
         const output = noiseBuffer.getChannelData(0);
@@ -2505,6 +1902,7 @@
       const ctx = jetAudio.ctx;
       const now = ctx.currentTime;
 
+      // Sub-bass shockwave thump
       const subOsc = ctx.createOscillator();
       subOsc.type = 'triangle';
       subOsc.frequency.setValueAtTime(110, now);
@@ -2516,6 +1914,7 @@
       subOsc.start(now);
       subOsc.stop(now + 1.25);
 
+      // Broadband explosion crackle & rumble
       const len = Math.floor(ctx.sampleRate * 1.6);
       const buf = ctx.createBuffer(1, len, ctx.sampleRate);
       const data = buf.getChannelData(0);
@@ -2538,6 +1937,7 @@
       const ctx = jetAudio.ctx;
       const now = ctx.currentTime;
 
+      // Double N-wave pressure crack (classic twin supersonic shockwave)
       for (let wave = 0; wave < 2; wave++) {
         const t0 = now + wave * 0.085;
         const osc = ctx.createOscillator();
@@ -2562,8 +1962,9 @@
       position: new THREE.Vector3(),
       velocity: new THREE.Vector3(),
       quaternion: new THREE.Quaternion(),
-      angularVelocity: new THREE.Vector3(),
+      angularVelocity: new THREE.Vector3(), // Local pitch(x), yaw(y), roll(z) rad/s
 
+      // Distinct Component Structural Integrity Zones
       parts: {
         leftWing: true,
         rightWing: true,
@@ -2573,16 +1974,18 @@
         landingGear: true
       },
 
+      // Smoothed control-surface deflections for silky-smooth handling
       smoothPitch: 0,
       smoothRoll: 0,
       smoothYaw: 0,
 
-      throttle: 0.0,
+      throttle: 0.0,         // 0.0 to 1.0 (>0.80 engages twin afterburners)
       gearDown: true,
-      gearDeployRatio: 1.0,
+      gearDeployRatio: 1.0,  // Smooth animation 0..1
       brakesActive: false,
       onGround: true,
 
+      // Telemetry readouts
       airspeedMps: 0,
       knots: 0,
       mach: 0,
@@ -2600,7 +2003,8 @@
       crashReason: '',
       crashShake: 0,
 
-      cameraMode: 0, // Start in unobstructed first-person view; 0 = Chase, 2 = Free Orbit
+      // Camera & Start mode
+      cameraMode: 0, // 0 = Chase, 1 = Cockpit HUD, 2 = Free Orbit
       spawnInAir: false,
       orbitYaw: 0.45,
       orbitPitch: 0.22,
@@ -2618,14 +2022,6 @@
       toastTimer = setTimeout(() => toast.classList.remove('visible'), 2200);
     }
 
-    function updateCameraVisibility() {
-      // First-person is a clean pilot-eye camera: hide the aircraft and all cockpit geometry.
-      // Keep the cockpit model permanently hidden so no canopy, dashboard, nose or seats obstruct the view.
-      const firstPerson = !state.crashed && state.cameraMode === 1;
-      talon.mesh.visible = !state.crashed && !firstPerson;
-      cockpit.group.visible = false;
-    }
-
     function resetAircraft(inAir = false) {
       state.spawnInAir = inAir;
       state.crashed = false;
@@ -2635,6 +2031,7 @@
       state.sonicBoomTimer = 0;
       document.getElementById('crash-banner').style.display = 'none';
 
+      // Restore all aircraft structural zones & meshes
       state.parts.leftWing = true;
       state.parts.rightWing = true;
       state.parts.leftEngine = true;
@@ -2642,23 +2039,24 @@
       state.parts.tail = true;
       state.parts.landingGear = true;
 
+      talon.mesh.visible = state.cameraMode !== 1;
       talon.leftWingGroup.visible = true;
       talon.rightWingGroup.visible = true;
       talon.leftEngineGroup.visible = true;
       talon.rightEngineGroup.visible = true;
       talon.tailGroup.visible = true;
       talon.sonicRing.visible = false;
-      updateCameraVisibility();
       clearFxParticles();
 
       state.angularVelocity.set(0, 0, 0);
       state.smoothPitch = 0;
       state.smoothRoll = 0;
       state.smoothYaw = 0;
-      state.quaternion.identity();
+      state.quaternion.identity(); // Facing -Z (North / Runway 36)
       clearWingTrails();
 
       if (!inAir) {
+        // Runway 36 Threshold Start
         state.position.set(0, T38_SPEC.gearHeight, 80);
         state.velocity.set(0, 0, 0);
         state.throttle = 0.0;
@@ -2669,6 +2067,7 @@
         document.getElementById('spawn-mode-label').textContent = 'RUNWAY 36';
         showToast('RESET: RUNWAY 36 THRESHOLD');
       } else {
+        // High-Speed Mid-Air Cruise Start (4,500 ft, 380 KIAS)
         const startAltMeters = 4500 / M_TO_FEET;
         const startSpeedMps = 380 / MPS_TO_KNOTS;
         state.position.set(0, startAltMeters, 0);
@@ -2683,6 +2082,7 @@
       }
     }
 
+    // Keyboard Controls
     window.addEventListener('keydown', (e) => {
       keys[e.code] = true;
 
@@ -2698,9 +2098,9 @@
         showToast(state.brakesActive ? 'AIRBRAKE / WHEEL BRAKES: ON' : 'BRAKES: OFF');
       } else if (e.code === 'KeyC') {
         state.cameraMode = (state.cameraMode + 1) % 3;
-        const labels = ['CHASE VIEW', 'FIRST PERSON', 'FREE ORBIT'];
+        const labels = ['CHASE VIEW', 'COCKPIT HUD', 'FREE ORBIT'];
         document.getElementById('cam-mode-label').textContent = labels[state.cameraMode];
-        updateCameraVisibility();
+        talon.mesh.visible = !state.crashed && state.cameraMode !== 1;
         showToast(`CAMERA: ${labels[state.cameraMode]}`);
       } else if (e.code === 'KeyR') {
         resetAircraft(!state.spawnInAir);
@@ -2715,6 +2115,7 @@
       keys[e.code] = false;
     });
 
+    // Free-Look Orbit Mouse Drag & Zoom
     let isDragging = false;
     let prevMouseX = 0;
     let prevMouseY = 0;
@@ -2740,6 +2141,7 @@
       }
     }, { passive: true });
 
+    // Main 6-DOF Aerodynamic Step & Localized Structural Hitbox Evaluation
     function breakAircraftPart(partKey, label, localOffset, colorHex = 0xf4f7fa) {
       if (!state.parts[partKey]) return;
       state.parts[partKey] = false;
@@ -2768,7 +2170,7 @@
       state.crashShake = 1.0;
       state.throttle = 0;
       state.isStalling = false;
-      updateCameraVisibility();
+      talon.mesh.visible = false;
       clearWingTrails();
 
       document.getElementById('crash-reason').textContent = reason;
@@ -2776,12 +2178,34 @@
       triggerExplosion(state.position.clone(), state.velocity.clone());
     }
 
+    // Component Hitboxes in Aircraft Local Space
     const COMPONENT_ZONES = [
       { key: 'leftWing',    label: 'LEFT WING',       offset: new THREE.Vector3(-3.2, -0.08, 1.6),  radius: 0.55, safeSpeed: 16, color: 0xf4f7fa },
       { key: 'rightWing',   label: 'RIGHT WING',      offset: new THREE.Vector3( 3.2, -0.08, 1.6),  radius: 0.55, safeSpeed: 16, color: 0xf4f7fa },
       { key: 'leftEngine',  label: 'LEFT J85 ENGINE', offset: new THREE.Vector3(-0.78, -0.05, 2.2), radius: 0.45, safeSpeed: 18, color: 0x2b3036 },
       { key: 'rightEngine', label: 'RIGHT J85 ENGINE',offset: new THREE.Vector3( 0.78, -0.05, 2.2), radius: 0.45, safeSpeed: 18, color: 0x2b3036 },
       { key: 'tail',        label: 'TAIL STABILIZER', offset: new THREE.Vector3( 0.0,  1.45, 6.2),  radius: 0.65, safeSpeed: 18, color: 0xc8232c }
+    ];
+
+    // Pre-allocated scratch math objects to eliminate per-frame GC stalls & micro-stutters
+    const _fwd = new THREE.Vector3();
+    const _up = new THREE.Vector3();
+    const _right = new THREE.Vector3();
+    const _velDir = new THREE.Vector3();
+    const _liftDir = new THREE.Vector3();
+    const _liftForce = new THREE.Vector3();
+    const _dragForce = new THREE.Vector3();
+    const _sideForce = new THREE.Vector3();
+    const _thrustForce = new THREE.Vector3();
+    const _gravityForce = new THREE.Vector3();
+    const _netForce = new THREE.Vector3();
+    const _tmpVec = new THREE.Vector3();
+    const _tmpVec2 = new THREE.Vector3();
+    const _tmpEuler = new THREE.Euler(0, 0, 0, 'YXZ');
+    const _deltaRot = new THREE.Quaternion();
+    const _wingLocalOffsets = [
+      new THREE.Vector3(-3.98, -0.08, 2.2),
+      new THREE.Vector3( 3.98, -0.08, 2.2)
     ];
 
     function updatePhysics(dt) {
@@ -2801,6 +2225,7 @@
         state.crashShake = Math.max(0, state.crashShake - dt * 1.5);
       }
 
+      // 1. Throttle Input (Shift = Up, Ctrl = Down)
       if (keys['ShiftLeft'] || keys['ShiftRight']) {
         state.throttle = Math.min(1.0, state.throttle + dt * 0.42);
       }
@@ -2808,6 +2233,7 @@
         state.throttle = Math.max(0.0, state.throttle - dt * 0.42);
       }
 
+      // 2. Flight Control Inputs (Pitch, Roll, Yaw) with Smooth Stick Filtering & Heavy Wing Inertia
       let rawPitch = 0;
       let rawRoll = 0;
       let rawYaw = 0;
@@ -2825,6 +2251,7 @@
       state.smoothRoll  = THREE.MathUtils.lerp(state.smoothRoll,  rawRoll,  wingRollResponse);
       state.smoothYaw   = THREE.MathUtils.lerp(state.smoothYaw,   rawYaw,   stickResponse);
 
+      // Animate surviving control surfaces
       if (state.parts.tail) {
         talon.leftStabilator.rotation.x = state.smoothPitch * 0.28;
         talon.rightStabilator.rotation.x = state.smoothPitch * 0.28;
@@ -2833,14 +2260,16 @@
       if (state.parts.leftWing) talon.leftAileron.rotation.x = state.smoothRoll * 0.38;
       if (state.parts.rightWing) talon.rightAileron.rotation.x = -state.smoothRoll * 0.38;
 
+      // Animate landing gear retraction (only if gear is intact)
       const targetGear = (state.gearDown && state.parts.landingGear) ? 1.0 : 0.0;
       state.gearDeployRatio += (targetGear - state.gearDeployRatio) * Math.min(1, dt * 3.5);
       talon.gearGroup.visible = state.parts.landingGear && state.gearDeployRatio > 0.05;
       talon.gearGroup.scale.y = Math.max(0.01, state.gearDeployRatio);
 
-      const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(state.quaternion).normalize();
-      const up = new THREE.Vector3(0, 1, 0).applyQuaternion(state.quaternion).normalize();
-      const right = new THREE.Vector3(1, 0, 0).applyQuaternion(state.quaternion).normalize();
+      // 3. Local Basis Vectors in World Space
+      const forward = _fwd.set(0, 0, -1).applyQuaternion(state.quaternion).normalize();
+      const up = _up.set(0, 1, 0).applyQuaternion(state.quaternion).normalize();
+      const right = _right.set(1, 0, 0).applyQuaternion(state.quaternion).normalize();
 
       const altitudeM = Math.max(0, state.position.y);
       const airDensity = 1.225 * Math.exp(-altitudeM / 8500);
@@ -2854,6 +2283,7 @@
       state.altitudeFeet = state.position.y * M_TO_FEET;
       state.vsiFpm = state.velocity.y * MPS_TO_FPM;
 
+      // Sonic Boom Trigger when breaking Mach 1.0 barrier!
       if (state.prevMach < 1.0 && state.mach >= 1.0) {
         state.sonicBoomTimer = 1.15;
         state.crashShake = Math.max(state.crashShake, 0.35);
@@ -2884,8 +2314,10 @@
       }
       state.aoaDeg = aoaRad * RAD2DEG;
 
+      // 4. Aerodynamic Forces Adjusted for Missing Components
       const dynamicPressure = 0.5 * airDensity * speed * speed;
 
+      // Effective wing lift factor (body lift contributes 24%, each wing contributes 38%)
       const wingLiftFactor = 0.24
         + (state.parts.leftWing ? 0.38 : 0.0)
         + (state.parts.rightWing ? 0.38 : 0.0);
@@ -2909,17 +2341,25 @@
         state.isStalling = true;
       }
 
-      let liftDir = up.clone();
+      const liftDir = _liftDir.copy(up);
       if (speed > 5.0) {
-        const velDir = state.velocity.clone().normalize();
-        liftDir = up.clone().sub(velDir.clone().multiplyScalar(up.dot(velDir)));
+        const velDir = _velDir.copy(state.velocity).normalize();
+        liftDir.addScaledVector(velDir, -up.dot(velDir));
         if (liftDir.lengthSq() > 0.0001) liftDir.normalize();
         else liftDir.copy(up);
       }
 
       const liftMagnitude = dynamicPressure * T38_SPEC.wingArea * cl;
-      const liftForce = liftDir.multiplyScalar(liftMagnitude);
+      const liftForce = _liftForce.copy(liftDir).multiplyScalar(liftMagnitude);
 
+      // Ground-Effect Lift Cushion when skimming close to the runway or terrain (< 22m AGL)
+      const aglForGroundEffect = Math.max(0, state.position.y - getTerrainHeightAt(state.position.x, state.position.z));
+      if (aglForGroundEffect < 22.0 && speed > 35.0) {
+        const geFactor = Math.pow(1.0 - aglForGroundEffect / 22.0, 2);
+        liftForce.multiplyScalar(1.0 + geFactor * 0.22);
+      }
+
+      // Drag includes aerodynamic penalty from sheared/broken structural mounts
       const cd0 = 0.021
         + (!state.parts.leftWing ? 0.018 : 0)
         + (!state.parts.rightWing ? 0.018 : 0)
@@ -2935,12 +2375,14 @@
 
       const cdTotal = cd0 + inducedDrag + gearDrag + brakeDrag + waveDrag;
       const dragMagnitude = dynamicPressure * T38_SPEC.wingArea * cdTotal;
-      const dragForce = speed > 0.01
-        ? state.velocity.clone().normalize().multiplyScalar(-dragMagnitude)
-        : new THREE.Vector3();
+      const dragForce = _dragForce.set(0, 0, 0);
+      if (speed > 0.01) {
+        dragForce.copy(state.velocity).normalize().multiplyScalar(-dragMagnitude);
+      }
 
-      const sideForce = right.clone().multiplyScalar(-dynamicPressure * T38_SPEC.wingArea * 1.15 * betaRad);
+      const sideForce = _sideForce.copy(right).multiplyScalar(-dynamicPressure * T38_SPEC.wingArea * 1.15 * betaRad);
 
+      // Twin J85-GE-5A Independent Engine Thrust (Left & Right Engines evaluated separately)
       const altitudeThrustFactor = Math.pow(airDensity / 1.225, 0.72);
       let singleEngineMax = 0;
       if (state.throttle <= 0.8) {
@@ -2953,8 +2395,9 @@
       const leftThrust = state.parts.leftEngine ? singleEngineMax * altitudeThrustFactor : 0;
       const rightThrust = state.parts.rightEngine ? singleEngineMax * altitudeThrustFactor : 0;
       const totalThrust = leftThrust + rightThrust;
-      const thrustForce = forward.clone().multiplyScalar(totalThrust);
+      const thrustForce = _thrustForce.copy(forward).multiplyScalar(totalThrust);
 
+      // Dynamic aircraft mass decreases as detached components fall away
       let currentMass = T38_SPEC.mass;
       if (!state.parts.leftWing) currentMass -= 340;
       if (!state.parts.rightWing) currentMass -= 340;
@@ -2963,9 +2406,9 @@
       if (!state.parts.tail) currentMass -= 220;
       if (!state.parts.landingGear) currentMass -= 180;
 
-      const gravityForce = new THREE.Vector3(0, -currentMass * GRAVITY, 0);
+      const gravityForce = _gravityForce.set(0, -currentMass * GRAVITY, 0);
 
-      const netForce = new THREE.Vector3()
+      const netForce = _netForce.set(0, 0, 0)
         .add(liftForce)
         .add(dragForce)
         .add(sideForce)
@@ -2979,6 +2422,7 @@
       const aeroAccelUp = (liftForce.dot(up) + thrustForce.dot(up)) / currentMass;
       state.gForce = THREE.MathUtils.lerp(state.gForce, aeroAccelUp / GRAVITY, Math.min(1, dt * 10));
 
+      // Structural Over-G & Overspeed Breakup Checks
       if (!state.onGround && Math.abs(state.gForce) > 10.5) {
         triggerCrash(`STRUCTURAL OVER-G (${state.gForce.toFixed(1)}G)`);
         return;
@@ -2988,21 +2432,27 @@
         return;
       }
 
+      // 5. Rotational Dynamics with Localized Functional Loss & Asymmetric Torques
       const controlAuthority = Math.min(1.0, speed / 72);
+
+      // Tail damage severely degrades pitch & rudder authority (residual body-flap trim ~15%)
       const tailPitchMult = state.parts.tail ? 1.0 : 0.14;
       const tailYawMult   = state.parts.tail ? 1.0 : 0.12;
 
+      // Missing wing halves roll authority & generates violent asymmetric lift roll torque toward broken wing!
       const rollAuthorityMult = 0.15
         + (state.parts.leftWing ? 0.425 : 0)
         + (state.parts.rightWing ? 0.425 : 0);
 
+      // Positive roll (+Z) banks LEFT; Negative roll (-Z) banks RIGHT
       let asymmetricWingRollTorque = 0;
       if (!state.parts.leftWing && state.parts.rightWing) {
-        asymmetricWingRollTorque = +1.35 * controlAuthority;
+        asymmetricWingRollTorque = +1.35 * controlAuthority; // Heavy bank left toward missing left wing
       } else if (!state.parts.rightWing && state.parts.leftWing) {
-        asymmetricWingRollTorque = -1.35 * controlAuthority;
+        asymmetricWingRollTorque = -1.35 * controlAuthority; // Heavy bank right toward missing right wing
       }
 
+      // Asymmetric thrust yaw pull when one engine is destroyed (+Y is yaw left, -Y is yaw right)
       const thrustDiffRatio = (rightThrust - leftThrust) / (T38_SPEC.maxAbThrust * 0.5);
       const asymmetricEngineYaw = thrustDiffRatio * 0.48;
 
@@ -3011,7 +2461,8 @@
       const targetYawRate   = state.smoothYaw   * 0.56 * controlAuthority * tailYawMult + asymmetricEngineYaw;
 
       const autoCoordYaw = -state.smoothRoll * 0.12 * controlAuthority * tailYawMult;
-      const naturalPitchRestoring = -aoaRad * 1.55 * controlAuthority * tailPitchMult;
+      // Damp pitch rate toward zero when stick is neutral instead of tucking nose down on positive AoA
+      const pitchRateDamping = rawPitch === 0 ? -state.angularVelocity.x * 0.65 : 0.0;
       const stallNoseDrop = state.isStalling ? -0.62 : 0.0;
       const naturalYawRestoring = -betaRad * 1.95 * controlAuthority * tailYawMult;
 
@@ -3019,7 +2470,7 @@
       const wingRollDamp = Math.min(1, dt * 3.1);
       state.angularVelocity.x = THREE.MathUtils.lerp(
         state.angularVelocity.x,
-        targetPitchRate + naturalPitchRestoring + stallNoseDrop,
+        targetPitchRate + pitchRateDamping + stallNoseDrop,
         damp
       );
       state.angularVelocity.z = THREE.MathUtils.lerp(
@@ -3033,65 +2484,64 @@
         damp
       );
 
-      const deltaRot = new THREE.Quaternion().setFromEuler(
-        new THREE.Euler(
-          state.angularVelocity.x * dt,
-          state.angularVelocity.y * dt,
-          state.angularVelocity.z * dt,
-          'YXZ'
-        )
+      _tmpEuler.set(
+        state.angularVelocity.x * dt,
+        state.angularVelocity.y * dt,
+        state.angularVelocity.z * dt,
+        'YXZ'
       );
-      state.quaternion.multiply(deltaRot).normalize();
+      _deltaRot.setFromEuler(_tmpEuler);
+      state.quaternion.multiply(_deltaRot).normalize();
 
+      // 6. Component-Based Ground, Water, Runway & Mountain Collision Handling
+      // Step 6A: Check individual wing, engine, and tail hitbox zones against terrain
+      // and enforce strict upward penetration push-out so no part can clip through the ground.
+      let maxPartPenetration = 0;
       for (let i = 0; i < COMPONENT_ZONES.length; i++) {
         const zone = COMPONENT_ZONES[i];
         if (!state.parts[zone.key]) continue;
-        const worldPt = zone.offset.clone().applyQuaternion(state.quaternion).add(state.position);
+        const worldPt = _tmpVec.copy(zone.offset).applyQuaternion(state.quaternion).add(state.position);
         const zoneGroundY = getTerrainHeightAt(worldPt.x, worldPt.z);
-        if (worldPt.y - zone.radius <= zoneGroundY) {
+        const penetration = (zoneGroundY + zone.radius) - worldPt.y;
+        if (penetration > 0) {
+          if (penetration > maxPartPenetration) maxPartPenetration = penetration;
           if (speed > zone.safeSpeed) {
             breakAircraftPart(zone.key, zone.label, zone.offset, zone.color);
           }
         }
       }
 
+      // Extra hard-limit hull points (nose tip, tail cone, and outer wingtips) so nothing ever sinks under terrain
+      const HULL_CLAMP_POINTS = [
+        { offset: _tmpVec2.set(0, 0, -7.4), radius: 0.25 },
+        { offset: _tmpVec.set(0, 0, 6.4), radius: 0.35 }
+      ];
+      for (let i = 0; i < HULL_CLAMP_POINTS.length; i++) {
+        const hp = HULL_CLAMP_POINTS[i];
+        const worldPt = hp.offset.applyQuaternion(state.quaternion).add(state.position);
+        const ptGroundY = getTerrainHeightAt(worldPt.x, worldPt.z);
+        const pen = (ptGroundY + hp.radius) - worldPt.y;
+        if (pen > maxPartPenetration) maxPartPenetration = pen;
+      }
+
+      if (maxPartPenetration > 0) {
+        state.position.y += maxPartPenetration;
+        if (state.velocity.y < 0) state.velocity.y = 0;
+      }
+
+      // Step 6B: Evaluate Main Nose / Cockpit / Fuselage Core & Landing Gear Contact
       const groundHeight = getTerrainHeightAt(state.position.x, state.position.z);
       const gearIntactAndDown = state.parts.landingGear && state.gearDown;
       const baseClearance = gearIntactAndDown ? T38_SPEC.gearHeight : T38_SPEC.fuselageHeight;
-      const eulerCheck = new THREE.Euler().setFromQuaternion(state.quaternion, 'YXZ');
-      const pitchRotationLift = (gearIntactAndDown && eulerCheck.x > 0) ? Math.sin(eulerCheck.x) * 2.15 : 0;
+      _tmpEuler.setFromQuaternion(state.quaternion, 'YXZ');
+      // Account for pitch rotation raising the fuselage CG relative to the main landing gear pivot during takeoff rotation
+      const pitchRotationLift = (gearIntactAndDown && _tmpEuler.x > 0) ? Math.sin(_tmpEuler.x) * 2.15 : 0;
       const minAllowedY = groundHeight + baseClearance + pitchRotationLift;
 
-      if (state.position.y <= minAllowedY) {
-        const sinkRate = -state.velocity.y;
-        const bankAngleDeg = Math.abs(eulerCheck.z * RAD2DEG);
-        const pitchAngleDeg = eulerCheck.x * RAD2DEG;
-        const onMountainSlope = groundHeight > 8.0;
-        const overWater = isWaterAt(state.position.x, state.position.z);
-
-        if (overWater && speed > 24) {
-          triggerCrash('HIGH-SPEED WATER IMPACT');
-          return;
-        }
-        if (onMountainSlope && speed > 28) {
-          triggerCrash('NOSE / FUSELAGE MOUNTAIN IMPACT');
-          return;
-        }
-        if (pitchAngleDeg < -16 && speed > 28) {
-          triggerCrash('NOSE-FIRST COCKPIT IMPACT');
-          return;
-        }
-        if (sinkRate > 22.0) {
-          triggerCrash(`CATASTROPHIC FUSELAGE IMPACT (${Math.round(sinkRate * MPS_TO_FPM)} FPM)`);
-          return;
-        }
-
-        if (gearIntactAndDown && (sinkRate > 12.5 || bankAngleDeg > 22)) {
-          breakAircraftPart('landingGear', 'LANDING GEAR ASSEMBLY', new THREE.Vector3(0, -1.1, 0.5), 0xdbe2e8);
-        }
-
+      if (state.position.y <= minAllowedY || maxPartPenetration > 0) {
+        // Safe Touchdown Smoke & Sparks (or belly-landing sparks if gear is lost/up!)
         if ((!state.onGround && speed > 22) || (!gearIntactAndDown && speed > 15)) {
-          spawnTouchdownSmoke(new THREE.Vector3(state.position.x, groundHeight + 0.25, state.position.z));
+          spawnTouchdownSmoke(_tmpVec.set(state.position.x, groundHeight + 0.25, state.position.z));
         }
 
         state.position.y = minAllowedY;
@@ -3101,19 +2551,21 @@
           state.velocity.y = 0;
         }
 
-        const euler = new THREE.Euler().setFromQuaternion(state.quaternion, 'YXZ');
-        euler.z = THREE.MathUtils.lerp(euler.z, 0, Math.min(1, dt * 12));
-        if (euler.x < -0.02) euler.x = -0.02;
-        if (euler.x > 0.24) euler.x = 0.24;
-        state.quaternion.setFromEuler(euler);
+        // Level roll & prevent nose-over or tail-strike while grounded
+        _tmpEuler.z = THREE.MathUtils.lerp(_tmpEuler.z, 0, Math.min(1, dt * 12));
+        if (_tmpEuler.x < -0.02) _tmpEuler.x = -0.02;
+        if (_tmpEuler.x > 0.24) _tmpEuler.x = 0.24;
+        state.quaternion.setFromEuler(_tmpEuler);
 
-        if (euler.x > 0.02 && speed > 45) {
-          const climbVelY = Math.sin(euler.x) * speed;
+        // When rotating on takeoff at speed, align ground velocity vector along pitch attitude so wheels lift cleanly off the runway
+        if (_tmpEuler.x > 0.02 && speed > 45) {
+          const climbVelY = Math.sin(_tmpEuler.x) * speed;
           if (state.velocity.y < climbVelY) {
             state.velocity.y = climbVelY;
           }
         }
 
+        // Rolling resistance vs. high-friction belly-slide scraping when gear is lost/up
         const frictionCoeff = !gearIntactAndDown ? 0.52 : (state.brakesActive ? 0.65 : 0.022);
         const decel = frictionCoeff * GRAVITY * dt;
         const horizSpeed = Math.hypot(state.velocity.x, state.velocity.z);
@@ -3128,10 +2580,11 @@
         state.onGround = false;
       }
 
-      const hudEuler = new THREE.Euler().setFromQuaternion(state.quaternion, 'YXZ');
-      state.pitchDeg = hudEuler.x * RAD2DEG;
-      state.rollDeg = hudEuler.z * RAD2DEG;
-      let hdg = (-hudEuler.y * RAD2DEG) % 360;
+      // Compute Euler Angles for HUD Pitch Ladder & Heading Compass
+      _tmpEuler.setFromQuaternion(state.quaternion, 'YXZ');
+      state.pitchDeg = _tmpEuler.x * RAD2DEG;
+      state.rollDeg = _tmpEuler.z * RAD2DEG;
+      let hdg = (-_tmpEuler.y * RAD2DEG) % 360;
       if (hdg <= 0) hdg += 360;
       state.headingDeg = hdg;
     }
@@ -3145,25 +2598,29 @@
     function updateVisuals(dt, elapsedTime) {
       updateFxParticles(dt);
 
-      // Rotate airbase surveillance radar dishes
-      if (envObjects && envObjects.animatedRadarDishes) {
-        for (let r = 0; r < envObjects.animatedRadarDishes.length; r++) {
-          envObjects.animatedRadarDishes[r].rotation.y = elapsedTime * 1.15 + r;
+      // Dynamic Low-Altitude Dust / Wake Plumes when skimming fast above terrain
+      const jetAgl = state.position.y - getTerrainHeightAt(state.position.x, state.position.z);
+      if (!state.crashed && jetAgl < 24.0 && state.airspeedMps > 48.0) {
+        if (Math.random() < 0.72) {
+          const dustGroundY = getTerrainHeightAt(state.position.x, state.position.z) + 0.35;
+          _pVel.set(
+            (Math.random() - 0.5) * 10 - state.velocity.x * 0.12,
+            1.8 + Math.random() * 4.2,
+            (Math.random() - 0.5) * 10 - state.velocity.z * 0.12
+          );
+          _tmpVec.set(
+            state.position.x + (Math.random() - 0.5) * 5.0,
+            dustGroundY,
+            state.position.z + (Math.random() - 0.5) * 5.0
+          );
+          const dustColor = jetAgl < 8.0 ? 0xd2c8a8 : 0xb8b29a;
+          spawnParticle(_tmpVec, _pVel, dustColor, 0.9 + Math.random() * 0.9, 5.5 + Math.random() * 4.0, 0.95 + Math.random() * 0.45, false);
         }
       }
 
-      // Sync 3D Talon mesh & Cockpit interior transforms
+      // Sync 3D Talon mesh transform
       talon.mesh.position.copy(state.position);
       talon.mesh.quaternion.copy(state.quaternion);
-
-      cockpit.group.position.copy(state.position);
-      cockpit.group.quaternion.copy(state.quaternion);
-      if (cockpit.group.visible) {
-        cockpit.stickGroup.rotation.x = state.smoothPitch * 0.24;
-        cockpit.stickGroup.rotation.z = state.smoothRoll * 0.26;
-        cockpit.throttleGroup.rotation.x = -state.throttle * 0.48;
-        cockpit.updateTextures(state);
-      }
 
       // Blinking Anti-Collision Strobe Beacon
       const strobePulse = Math.pow(Math.max(0, Math.sin(elapsedTime * 7.5)), 16);
@@ -3179,7 +2636,25 @@
       sunLight.target.position.copy(state.position);
       sunLight.target.updateMatrixWorld();
 
-      // Update Twin Electric-Blue Afterburner Plumes
+      // Keep sky dome, starfield & sun disc centered on camera and update daytime->space shader
+      skyDome.position.copy(camera.position);
+      skyDome.material.uniforms.uAltitude.value = Math.max(0, state.position.y);
+      starfield.position.copy(camera.position);
+      // Stars fade in right after climbing above the 8,000 ft (2,438 m) cloud layer
+      starfield.material.opacity = THREE.MathUtils.clamp((state.position.y - 2450) / 1600, 0, 0.95);
+      // Reduce atmospheric fog above the cloud layer so the blue Earth curvature & stars look razor sharp
+      scene.fog.density = THREE.MathUtils.lerp(
+        0.000048,
+        0.000008,
+        THREE.MathUtils.clamp((state.position.y - 2350) / 1800, 0, 1)
+      );
+      sunDiscGroup.position.set(
+        camera.position.x + 18000,
+        camera.position.y + 33000,
+        camera.position.z - 13500
+      );
+
+      // Update Twin Electric-Blue Afterburner Plumes (Per-Engine Damage Aware!)
       const isAB = !state.crashed && state.throttle > 0.80;
       const abIntensity = isAB ? (state.throttle - 0.80) / 0.20 : 0.0;
 
@@ -3201,6 +2676,7 @@
           p.outerCone.material.opacity = 0.48 + abIntensity * 0.34 * flicker;
           p.innerCone.material.opacity = 0.78 + abIntensity * 0.22;
 
+          // Animate Mach shock diamonds
           for (let d = 0; d < p.shockDiamonds.length; d++) {
             const diamond = p.shockDiamonds[d];
             diamond.rotation.z = elapsedTime * 14 + d;
@@ -3221,12 +2697,8 @@
         talon.vaporCone.visible = false;
       }
 
-      // Wingtip High-G / High-AoA Condensation Trails
+      // Wingtip High-G / High-AoA Condensation Trails (Disabled if wing is detached)
       const vortexIntensity = THREE.MathUtils.clamp((Math.abs(state.gForce) - 2.2) / 3.0, 0, 1);
-      const wingLocalOffsets = [
-        new THREE.Vector3(-3.98, -0.08, 2.2),
-        new THREE.Vector3( 3.98, -0.08, 2.2)
-      ];
       for (let w = 0; w < 2; w++) {
         const trail = wingTrails[w];
         const wingIntact = w === 0 ? state.parts.leftWing : state.parts.rightWing;
@@ -3234,9 +2706,10 @@
           trail.line.material.opacity = 0;
           continue;
         }
-        const tipWorld = wingLocalOffsets[w].clone().applyQuaternion(state.quaternion).add(state.position);
+        const tipWorld = _tmpVec.copy(_wingLocalOffsets[w]).applyQuaternion(state.quaternion).add(state.position);
         const posArr = trail.positions;
 
+        // Shift trail history backward
         for (let k = MAX_TRAIL_POINTS - 1; k > 0; k--) {
           posArr[k * 3]     = posArr[(k - 1) * 3];
           posArr[k * 3 + 1] = posArr[(k - 1) * 3 + 1];
@@ -3252,7 +2725,7 @@
         trail.line.material.opacity = state.onGround ? 0 : vortexIntensity * 0.55;
       }
 
-      // Procedural Jet Engine & Afterburner Audio Modulation
+      // Procedural Jet Engine & Afterburner Audio Modulation (scales with surviving engines)
       if (jetAudio.enabled && jetAudio.ctx) {
         const nowAudio = jetAudio.ctx.currentTime;
         const activeEngineRatio = (state.parts.leftEngine ? 0.5 : 0) + (state.parts.rightEngine ? 0.5 : 0);
@@ -3271,12 +2744,13 @@
         }
       }
 
-      // Camera Controller
-      const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(state.quaternion);
-      const up = new THREE.Vector3(0, 1, 0).applyQuaternion(state.quaternion);
+      // Camera Controller (zero per-frame vector allocations)
+      const forward = _fwd.set(0, 0, -1).applyQuaternion(state.quaternion);
+      const up = _up.set(0, 1, 0).applyQuaternion(state.quaternion);
 
       if (state.crashed) {
-        const crashCamPos = state.position.clone().add(new THREE.Vector3(18, 9, 22));
+        // Dramatic pullback explosion camera with shockwave shake
+        const crashCamPos = _tmpVec.copy(state.position).add(_tmpVec2.set(18, 9, 22));
         if (state.crashShake > 0) {
           crashCamPos.x += (Math.random() - 0.5) * 2.4 * state.crashShake;
           crashCamPos.y += (Math.random() - 0.5) * 2.4 * state.crashShake;
@@ -3292,50 +2766,50 @@
         camera.fov = THREE.MathUtils.lerp(camera.fov, targetFov, Math.min(1, dt * 6));
         camera.updateProjectionMatrix();
 
-        const desiredPos = state.position.clone()
+        const desiredPos = _tmpVec.copy(state.position)
           .addScaledVector(forward, -16.5)
           .addScaledVector(up, 3.8);
-
-        const buffetAmp = (isAB ? 0.035 * abIntensity : 0) + (machDist < 0.05 ? 0.04 : 0);
-        if (buffetAmp > 0) {
-          desiredPos.x += (Math.random() - 0.5) * buffetAmp;
-          desiredPos.y += (Math.random() - 0.5) * buffetAmp;
-        }
 
         const camGround = getTerrainHeightAt(desiredPos.x, desiredPos.z) + 1.2;
         if (desiredPos.y < camGround) desiredPos.y = camGround;
 
-        if (smoothCamPos.lengthSq() === 0) smoothCamPos.copy(desiredPos);
-        smoothCamPos.lerp(desiredPos, Math.min(1, dt * 11));
-
-        const desiredLook = state.position.clone()
+        const desiredLook = _tmpVec2.copy(state.position)
           .addScaledVector(forward, 18)
           .addScaledVector(up, 1.2);
-        smoothCamLook.lerp(desiredLook, Math.min(1, dt * 14));
+
+        // Smooth frame-rate-independent damping without midair jitter/shaking
+        const posLerp = 1.0 - Math.exp(-16 * dt);
+        const lookLerp = 1.0 - Math.exp(-20 * dt);
+        if (smoothCamPos.lengthSq() === 0) {
+          smoothCamPos.copy(desiredPos);
+          smoothCamLook.copy(desiredLook);
+        } else {
+          smoothCamPos.lerp(desiredPos, posLerp);
+          smoothCamLook.lerp(desiredLook, lookLerp);
+        }
 
         camera.position.copy(smoothCamPos);
-        camera.up.lerp(up, Math.min(1, dt * 6));
+        camera.up.lerp(up, 1.0 - Math.exp(-10 * dt));
         camera.lookAt(smoothCamLook);
       } else if (state.cameraMode === 1) {
-        // Mode 1: Unobstructed first-person pilot-eye view (no cockpit or aircraft geometry)
-        camera.fov = THREE.MathUtils.lerp(camera.fov, 72, Math.min(1, dt * 8));
+        // Mode 1: Forward Cockpit Pilot Eye Position
+        camera.fov = THREE.MathUtils.lerp(camera.fov, 66, Math.min(1, dt * 8));
         camera.updateProjectionMatrix();
 
-        const eyePos = state.position.clone()
+        const eyePos = _tmpVec.copy(state.position)
           .addScaledVector(forward, 2.75)
           .addScaledVector(up, 0.72);
-        const lookAhead = eyePos.clone()
-          .addScaledVector(forward, 50)
-          .addScaledVector(up, 0);
+        const lookAhead = _tmpVec2.copy(eyePos).addScaledVector(forward, 50);
 
         camera.position.copy(eyePos);
         camera.up.copy(up);
         camera.lookAt(lookAhead);
       } else {
+        // Mode 2: Free-Look Orbit Camera
         camera.fov = THREE.MathUtils.lerp(camera.fov, 60, Math.min(1, dt * 8));
         camera.updateProjectionMatrix();
 
-        const offset = new THREE.Vector3(
+        const offset = _tmpVec.set(
           Math.sin(state.orbitYaw) * Math.cos(state.orbitPitch) * state.orbitDistance,
           Math.sin(state.orbitPitch) * state.orbitDistance,
           Math.cos(state.orbitYaw) * Math.cos(state.orbitPitch) * state.orbitDistance
@@ -3344,22 +2818,6 @@
         camera.up.set(0, 1, 0);
         camera.lookAt(state.position);
       }
-
-      // Synchronize sky dome, starfield & sun disc AFTER camera position updates
-      skyDome.position.copy(camera.position);
-      skyDome.material.uniforms.uAltitude.value = Math.max(0, state.position.y);
-      starfield.position.copy(camera.position);
-      starfield.material.opacity = THREE.MathUtils.clamp((state.position.y - 2450) / 1600, 0, 0.95);
-      scene.fog.density = THREE.MathUtils.lerp(
-        0.000048,
-        0.000008,
-        THREE.MathUtils.clamp((state.position.y - 2350) / 1800, 0, 1)
-      );
-      sunDiscGroup.position.set(
-        camera.position.x + 18000,
-        camera.position.y + 33000,
-        camera.position.z - 13500
-      );
     }
 
     // --------------------------------------------------------------------------
@@ -3371,6 +2829,7 @@
     const PX_PER_HDG_DEG = 4.2;
 
     function initHudTapes() {
+      // 1. Pitch Ladder (-90° to +90° in 5° increments)
       const ladder = document.getElementById('pitch-ladder');
       const centerPx = 800;
       for (let deg = -90; deg <= 90; deg += 5) {
@@ -3392,6 +2851,7 @@
         ladder.appendChild(rung);
       }
 
+      // 2. Airspeed Tape (0 to 900 KIAS in 20 kt increments)
       const spdStrip = document.getElementById('airspeed-strip');
       for (let kts = 0; kts <= 900; kts += 20) {
         const tick = document.createElement('div');
@@ -3401,6 +2861,7 @@
         spdStrip.appendChild(tick);
       }
 
+      // 3. Altitude Tape (0 to 50,000 FT in 500 ft increments)
       const altStrip = document.getElementById('altitude-strip');
       for (let ft = 0; ft <= 50000; ft += 500) {
         const tick = document.createElement('div');
@@ -3410,6 +2871,7 @@
         altStrip.appendChild(tick);
       }
 
+      // 4. Heading Compass Strip (-30° to 390° for seamless wrap)
       const hdgStrip = document.getElementById('compass-strip');
       const cardinals = { 0: 'N', 90: 'E', 180: 'S', 270: 'W', 360: 'N' };
       for (let deg = -30; deg <= 390; deg += 10) {
@@ -3443,46 +2905,19 @@
       gearStatus: document.getElementById('gear-status'),
       brakeStatus: document.getElementById('brake-status'),
       warningBanner: document.getElementById('warning-banner'),
-      navBaseName: document.getElementById('nav-base-name'),
-      navBaseBrg: document.getElementById('nav-base-brg'),
       dmgWings: document.getElementById('dmg-wings'),
       dmgEngines: document.getElementById('dmg-engines'),
       dmgTail: document.getElementById('dmg-tail'),
-      dmgGear: document.getElementById('dmg-gear')
+      dmgGear: document.getElementById('dmg-gear'),
+      navBaseName: document.getElementById('nav-base-name'),
+      navBaseBrg: document.getElementById('nav-base-brg'),
+      navIlsLoc: document.getElementById('nav-ils-loc'),
+      radarCanvas: document.getElementById('radar-canvas')
     };
 
-    function updateHud() {
-      const pitchOffsetPx = state.pitchDeg * PX_PER_PITCH_DEG;
-      hudEls.pitchLadder.style.transform =
-        `rotate(${state.rollDeg.toFixed(2)}deg) translateY(${pitchOffsetPx.toFixed(1)}px)`;
+    const radarCtx = hudEls.radarCanvas.getContext('2d');
 
-      const vvOffsetY = THREE.MathUtils.clamp(state.aoaDeg * PX_PER_PITCH_DEG, -140, 140);
-      hudEls.velocityVector.style.transform = `translateY(${vvOffsetY.toFixed(1)}px)`;
-
-      const knotsClamped = Math.max(0, Math.min(900, state.knots));
-      const halfTapeH = hudEls.airspeedStrip.parentElement.clientHeight / 2;
-      hudEls.airspeedStrip.style.transform =
-        `translateY(${(halfTapeH + knotsClamped * PX_PER_KNOT).toFixed(1)}px)`;
-      hudEls.airspeedReadout.textContent = Math.round(state.knots).toString().padStart(3, '0');
-      hudEls.machReadout.textContent = state.mach.toFixed(2);
-
-      const altClamped = Math.max(0, Math.min(50000, state.altitudeFeet));
-      const halfAltH = hudEls.altitudeStrip.parentElement.clientHeight / 2;
-      hudEls.altitudeStrip.style.transform =
-        `translateY(${(halfAltH + (altClamped / 100) * PX_PER_100FT).toFixed(1)}px)`;
-      hudEls.altitudeReadout.textContent = Math.round(state.altitudeFeet).toString().padStart(5, '0');
-
-      const vsiRounded = Math.round(state.vsiFpm / 50) * 50;
-      const vsiSign = vsiRounded >= 0 ? '+' : '-';
-      hudEls.vsiReadout.textContent = `${vsiSign}${Math.abs(vsiRounded).toString().padStart(4, '0')}`;
-
-      const compassHalfW = hudEls.compassStrip.parentElement.clientWidth / 2;
-      hudEls.compassStrip.style.transform =
-        `translateX(${(compassHalfW - state.headingDeg * PX_PER_HDG_DEG).toFixed(1)}px)`;
-      const hdgInt = Math.round(state.headingDeg) === 0 ? 360 : Math.round(state.headingDeg);
-      hudEls.headingReadout.textContent = `HDG ${hdgInt.toString().padStart(3, '0')}°`;
-
-      // Update Nearest Airbase Bearing & Distance Navigation Readout
+    function updateNavRadar() {
       let nearestBase = AIRBASES[0];
       let minDist = Infinity;
       for (let i = 0; i < AIRBASES.length; i++) {
@@ -3493,14 +2928,124 @@
           nearestBase = b;
         }
       }
+
       const dxBase = nearestBase.x - state.position.x;
       const dzBase = nearestBase.z - state.position.z;
       let brg = (Math.atan2(dxBase, -dzBase) * RAD2DEG) % 360;
       if (brg <= 0) brg += 360;
       const distNm = minDist / 1852;
-      hudEls.navBaseName.textContent = nearestBase.name.replace(' 36', '');
-      hudEls.navBaseBrg.textContent = `${Math.round(brg).toString().padStart(3, '0')}° / ${distNm.toFixed(1)} NM`;
 
+      hudEls.navBaseName.textContent = nearestBase.name.split(' ')[0];
+      hudEls.navBaseBrg.textContent = `${Math.round(brg).toString().padStart(3, '0')}° / ${distNm.toFixed(1)}NM`;
+
+      // Runway 36 ILS Localizer lateral deviation check
+      const xOffset = state.position.x - nearestBase.x;
+      if (Math.abs(xOffset) < 60) {
+        hudEls.navIlsLoc.textContent = 'CENTER';
+        hudEls.navIlsLoc.className = 'dmg-ok';
+      } else if (xOffset > 0) {
+        hudEls.navIlsLoc.textContent = `FLY L (${Math.round(xOffset)}m)`;
+        hudEls.navIlsLoc.className = 'dmg-warn';
+      } else {
+        hudEls.navIlsLoc.textContent = `FLY R (${Math.round(-xOffset)}m)`;
+        hudEls.navIlsLoc.className = 'dmg-warn';
+      }
+
+      // Draw Tactical Heading-Up Radar Minimap
+      const w = hudEls.radarCanvas.width;
+      const h = hudEls.radarCanvas.height;
+      const cx = w / 2;
+      const cy = h / 2;
+      const rangeM = 22000;
+
+      radarCtx.clearRect(0, 0, w, h);
+
+      // Range rings & crosshairs
+      radarCtx.strokeStyle = 'rgba(0, 255, 65, 0.25)';
+      radarCtx.lineWidth = 1;
+      for (const r of [24, 48, 70]) {
+        radarCtx.beginPath();
+        radarCtx.arc(cx, cy, r, 0, Math.PI * 2);
+        radarCtx.stroke();
+      }
+      radarCtx.beginPath();
+      radarCtx.moveTo(cx, 0);
+      radarCtx.lineTo(cx, h);
+      radarCtx.moveTo(0, cy);
+      radarCtx.lineTo(w, cy);
+      radarCtx.stroke();
+
+      // Plot all airbases rotated relative to jet heading
+      const hdgRad = state.headingDeg * DEG2RAD;
+      const cosH = Math.cos(hdgRad);
+      const sinH = Math.sin(hdgRad);
+
+      for (let i = 0; i < AIRBASES.length; i++) {
+        const b = AIRBASES[i];
+        const dx = b.x - state.position.x;
+        const dz = b.z - state.position.z;
+        const relRight = dx * cosH + dz * sinH;
+        const relFwd = -dx * sinH + dz * cosH;
+        const px = cx + (relRight / rangeM) * 68;
+        const py = cy - (relFwd / rangeM) * 68;
+        const distFromCenter = Math.hypot(px - cx, py - cy);
+        if (distFromCenter > 68) continue;
+
+        const isNearest = b === nearestBase;
+        radarCtx.fillStyle = isNearest ? '#ffaa00' : '#00ff41';
+        radarCtx.fillRect(px - (isNearest ? 4 : 3), py - (isNearest ? 4 : 3), isNearest ? 8 : 6, isNearest ? 8 : 6);
+        radarCtx.font = 'bold 8px monospace';
+        radarCtx.fillText(b.name.slice(0, 3), px + 6, py + 3);
+      }
+
+      // Own-ship center marker
+      radarCtx.strokeStyle = '#ffffff';
+      radarCtx.lineWidth = 1.6;
+      radarCtx.beginPath();
+      radarCtx.moveTo(cx, cy - 6);
+      radarCtx.lineTo(cx, cy + 6);
+      radarCtx.moveTo(cx - 5, cy + 2);
+      radarCtx.lineTo(cx + 5, cy + 2);
+      radarCtx.stroke();
+    }
+
+    function updateHud() {
+      // Pitch Ladder Roll & Pitch Translation
+      const pitchOffsetPx = state.pitchDeg * PX_PER_PITCH_DEG;
+      hudEls.pitchLadder.style.transform =
+        `rotate(${state.rollDeg.toFixed(2)}deg) translateY(${pitchOffsetPx.toFixed(1)}px)`;
+
+      // Flight Path Marker (Velocity Vector) displaced by AoA
+      const vvOffsetY = THREE.MathUtils.clamp(state.aoaDeg * PX_PER_PITCH_DEG, -140, 140);
+      hudEls.velocityVector.style.transform = `translateY(${vvOffsetY.toFixed(1)}px)`;
+
+      // Airspeed Tape & Readout
+      const knotsClamped = Math.max(0, Math.min(900, state.knots));
+      const halfTapeH = hudEls.airspeedStrip.parentElement.clientHeight / 2;
+      hudEls.airspeedStrip.style.transform =
+        `translateY(${(halfTapeH + knotsClamped * PX_PER_KNOT).toFixed(1)}px)`;
+      hudEls.airspeedReadout.textContent = Math.round(state.knots).toString().padStart(3, '0');
+      hudEls.machReadout.textContent = state.mach.toFixed(2);
+
+      // Altitude Tape & Readout
+      const altClamped = Math.max(0, Math.min(50000, state.altitudeFeet));
+      const halfAltH = hudEls.altitudeStrip.parentElement.clientHeight / 2;
+      hudEls.altitudeStrip.style.transform =
+        `translateY(${(halfAltH + (altClamped / 100) * PX_PER_100FT).toFixed(1)}px)`;
+      hudEls.altitudeReadout.textContent = Math.round(state.altitudeFeet).toString().padStart(5, '0');
+
+      const vsiRounded = Math.round(state.vsiFpm / 50) * 50;
+      const vsiSign = vsiRounded >= 0 ? '+' : '-';
+      hudEls.vsiReadout.textContent = `${vsiSign}${Math.abs(vsiRounded).toString().padStart(4, '0')}`;
+
+      // Heading Compass Strip
+      const compassHalfW = hudEls.compassStrip.parentElement.clientWidth / 2;
+      hudEls.compassStrip.style.transform =
+        `translateX(${(compassHalfW - state.headingDeg * PX_PER_HDG_DEG).toFixed(1)}px)`;
+      const hdgInt = Math.round(state.headingDeg) === 0 ? 360 : Math.round(state.headingDeg);
+      hudEls.headingReadout.textContent = `HDG ${hdgInt.toString().padStart(3, '0')}°`;
+
+      // Bottom Engine & Status Panel
       const thrPercent = Math.round(state.throttle * 100);
       hudEls.throttleBarFill.style.width = `${thrPercent}%`;
       hudEls.throttlePct.textContent = `${thrPercent}%`;
@@ -3527,6 +3072,7 @@
       hudEls.brakeStatus.textContent = state.brakesActive ? 'BRK ON' : 'BRK OFF';
       hudEls.brakeStatus.classList.toggle('warn', state.brakesActive);
 
+      // Update Component Structural Status Readout
       const lw = state.parts.leftWing ? 'OK' : 'LOST';
       const rw = state.parts.rightWing ? 'OK' : 'LOST';
       hudEls.dmgWings.textContent = `${lw} / ${rw}`;
@@ -3545,6 +3091,10 @@
       hudEls.dmgGear.textContent = state.parts.landingGear ? 'OK' : 'LOST';
       hudEls.dmgGear.className = state.parts.landingGear ? 'dmg-ok' : 'dmg-lost';
 
+      // Tactical Airbase Minimap & ILS Localizer
+      updateNavRadar();
+
+      // Stall Warning Banner
       hudEls.warningBanner.style.display = state.isStalling ? 'block' : 'none';
     }
 
@@ -3575,18 +3125,5 @@
 
     requestAnimationFrame(animate);
   </script>
-  <audio id="backgroundMusic" loop>
-    <source src="fortunate-son.mp3" type="audio/mpeg">
-</audio>
-
-<script>
-const music = document.getElementById("backgroundMusic");
-music.volume = 0.4;
-
-document.addEventListener("click", function startMusic() {
-    music.play();
-    document.removeEventListener("click", startMusic);
-});
-</script>
 </body>
 </html>
