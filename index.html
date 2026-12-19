@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Northrop T-38 Talon — 3D Supersonic Flight Simulator</title>
+  <title>Northrop T-38 Talon — 3D Multiplayer Dogfight</title>
+
+  <!-- PeerJS CDN for Zero-Backend WebRTC Multiplayer -->
+  <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
 
   <!-- Tactical Fighter Jet SVG Favicon for Web Hosting -->
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23050f1a'/%3E%3Ccircle cx='32' cy='32' r='27' fill='none' stroke='%2300ff41' stroke-width='2' stroke-opacity='0.45'/%3E%3Cpath d='M32 6 L35 23 L56 38 L56 42 L35 37 L35 49 L44 55 L44 58 L32 55 L20 58 L20 55 L29 49 L29 37 L8 42 L8 38 L29 23 Z' fill='%23f4f7fa' stroke='%2300ff41' stroke-width='1.4'/%3E%3Ccircle cx='30' cy='56' r='2.2' fill='%2300aaff'/%3E%3Ccircle cx='34' cy='56' r='2.2' fill='%2300aaff'/%3E%3C/svg%3E" />
@@ -575,6 +575,77 @@
       color: #a8ffbe;
     }
 
+    /* Multiplayer Scoreboard & Network Status */
+    #mp-scoreboard {
+      position: absolute;
+      bottom: 66px;
+      left: 18px;
+      padding: 8px 12px;
+      font-size: 11px;
+      min-width: 195px;
+      line-height: 1.45;
+    }
+
+    #mp-scoreboard h4 {
+      font-size: 12px;
+      border-bottom: 1px solid var(--hud-green-dim);
+      padding-bottom: 3px;
+      margin-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .mp-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .mp-row.self { color: #a8ffbe; font-weight: bold; }
+    .mp-row.enemy { color: #ff6666; }
+
+    /* Central Combat Lock-On Reticle & Target Diamond */
+    #combat-reticle {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 140px;
+      height: 140px;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+
+    #lock-status-text {
+      position: absolute;
+      top: calc(50% + 78px);
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 12px;
+      font-weight: bold;
+      letter-spacing: 1.5px;
+      color: var(--hud-amber);
+      text-shadow: 0 0 8px var(--hud-amber);
+      display: none;
+    }
+
+    #lock-status-text.locked {
+      color: var(--hud-red);
+      text-shadow: 0 0 10px var(--hud-red);
+    }
+
+    /* 2D T-38 Damage Silhouette SVG */
+    #t38-silhouette {
+      display: block;
+      margin: 4px auto 2px auto;
+      width: 82px;
+      height: 92px;
+      filter: drop-shadow(0 0 4px rgba(0, 255, 65, 0.35));
+    }
+
+    .sil-part {
+      transition: fill 0.2s ease, stroke 0.2s ease, opacity 0.2s ease;
+    }
+
     /* Toast Message Box (Replaces alert) */
     #toast-message {
       position: absolute;
@@ -625,11 +696,25 @@
       <div><strong>NORTHROP T-38A TALON</strong></div>
       <div>CAM: <span id="cam-mode-label">CHASE VIEW</span> [C]</div>
       <div>START: <span id="spawn-mode-label">RUNWAY 36</span> [R]</div>
+      <div>NET: <span id="net-status-label">CONNECTING...</span></div>
       <div>HELP: PRESS [H]</div>
       <div id="damage-panel">
+        <svg id="t38-silhouette" viewBox="0 0 100 120">
+          <!-- Fuselage -->
+          <path id="sil-fuselage" class="sil-part" d="M50 6 L55 28 L57 88 L50 96 L43 88 L45 28 Z" fill="rgba(0,255,65,0.45)" stroke="#00ff41" stroke-width="1.5"/>
+          <!-- Left Wing -->
+          <path id="sil-left-wing" class="sil-part" d="M44 46 L10 74 L10 80 L44 68 Z" fill="rgba(0,255,65,0.45)" stroke="#00ff41" stroke-width="1.5"/>
+          <!-- Right Wing -->
+          <path id="sil-right-wing" class="sil-part" d="M56 46 L90 74 L90 80 L56 68 Z" fill="rgba(0,255,65,0.45)" stroke="#00ff41" stroke-width="1.5"/>
+          <!-- Engine -->
+          <rect id="sil-engine" class="sil-part" x="45" y="72" width="10" height="22" rx="2" fill="rgba(0,255,65,0.55)" stroke="#00ff41" stroke-width="1.2"/>
+          <!-- Tail / Stabilizers -->
+          <path id="sil-tail" class="sil-part" d="M45 90 L28 104 L28 110 L47 104 L50 116 L53 104 L72 110 L72 104 L55 90 Z" fill="rgba(0,255,65,0.45)" stroke="#00ff41" stroke-width="1.5"/>
+        </svg>
         <div class="dmg-item"><span>L/R WINGS:</span><span id="dmg-wings" class="dmg-ok">OK / OK</span></div>
-        <div class="dmg-item"><span>L/R ENG:</span><span id="dmg-engines" class="dmg-ok">OK / OK</span></div>
+        <div class="dmg-item"><span>ENGINE:</span><span id="dmg-engines" class="dmg-ok">100%</span></div>
         <div class="dmg-item"><span>TAIL/STAB:</span><span id="dmg-tail" class="dmg-ok">OK</span></div>
+        <div class="dmg-item"><span>FUSELAGE:</span><span id="dmg-fuselage" class="dmg-ok">100%</span></div>
         <div class="dmg-item"><span>LDG GEAR:</span><span id="dmg-gear" class="dmg-ok">OK</span></div>
       </div>
       <div id="nav-radar-panel">
@@ -678,6 +763,21 @@
         <line x1="19.5" y1="14" x2="26" y2="14" stroke="#00ff41" stroke-width="1.8" />
         <line x1="14" y1="3" x2="14" y2="8.5" stroke="#00ff41" stroke-width="1.8" />
       </svg>
+
+      <!-- Combat Lock-On Reticle -->
+      <svg id="combat-reticle" viewBox="0 0 140 140">
+        <circle cx="70" cy="70" r="56" fill="none" stroke="rgba(0,255,65,0.35)" stroke-width="1.5" stroke-dasharray="10 8"/>
+        <circle id="lock-ring" cx="70" cy="70" r="56" fill="none" stroke="#ffaa00" stroke-width="3"
+                stroke-dasharray="351.86" stroke-dashoffset="351.86" transform="rotate(-90 70 70)" />
+        <circle cx="70" cy="70" r="2.5" fill="#00ff41"/>
+      </svg>
+      <div id="lock-status-text">LOCKING...</div>
+    </div>
+
+    <!-- Live Multiplayer K/D Scoreboard -->
+    <div id="mp-scoreboard" class="hud-box">
+      <h4><span>SCOREBOARD</span><span id="mp-count">1 ONLINE</span></h4>
+      <div id="mp-score-rows"></div>
     </div>
 
     <!-- Left Airspeed Tape -->
@@ -722,7 +822,9 @@
       <h3>FLIGHT CONTROLS [H]</h3>
       <div class="key-row"><span class="key-badge">W / S or ↑ / ↓</span><span>Pitch Down / Up</span></div>
       <div class="key-row"><span class="key-badge">A / D or ← / →</span><span>Roll Left / Right</span></div>
-      <div class="key-row"><span class="key-badge">Q / E</span><span>Yaw Rudder L / R</span></div>
+      <div class="key-row"><span class="key-badge">Q</span><span>Yaw Rudder Left</span></div>
+      <div class="key-row"><span class="key-badge">SPACE / L-CLICK</span><span>Gatling Gun</span></div>
+      <div class="key-row"><span class="key-badge">E / R-CLICK</span><span>Lock-On Missile</span></div>
       <div class="key-row"><span class="key-badge">SHIFT / CTRL</span><span>Throttle Up / Down</span></div>
       <div class="key-row"><span class="key-badge">B</span><span>Airbrake / Wheel Brakes</span></div>
       <div class="key-row"><span class="key-badge">G</span><span>Toggle Landing Gear</span></div>
@@ -749,6 +851,15 @@
     const MPS_TO_FPM = 196.8504;
     const GRAVITY = 9.80665;
     const SPEED_OF_SOUND_SL = 340.29; // m/s at sea level
+
+    // Terrain Grid Constants — shared between visual mesh AND exact physics collision
+    const TERRAIN_SIZE = 96000;
+    const TERRAIN_SEGMENTS = 180; // Higher resolution for smoother steep ridges
+    const TERRAIN_HALF = TERRAIN_SIZE * 0.5;
+    const TERRAIN_CELL = TERRAIN_SIZE / TERRAIN_SEGMENTS;
+    const TERRAIN_STRIDE = TERRAIN_SEGMENTS + 1;
+    // Float32 heightmap storing the exact vertex Y values used by the rendered mesh
+    const terrainHeightGrid = new Float32Array(TERRAIN_STRIDE * TERRAIN_STRIDE);
 
     // Northrop T-38A Talon Physical Specifications (Scaled for crisp gameplay feel)
     const T38_SPEC = {
@@ -784,7 +895,7 @@
     const camera = new THREE.PerspectiveCamera(
       60,
       window.innerWidth / window.innerHeight,
-      0.08,
+      0.15,
       85000
     );
 
@@ -804,6 +915,7 @@
     sunLight.shadow.camera.top = dShadow;
     sunLight.shadow.camera.bottom = -dShadow;
     sunLight.shadow.bias = -0.0005;
+    sunLight.shadow.normalBias = 0.04;
     scene.add(sunLight);
     scene.add(sunLight.target);
 
@@ -924,20 +1036,19 @@
     scene.add(sunDiscGroup);
 
     // --------------------------------------------------------------------------
-    // 3. TERRAIN (GRASS MEADOWS & STEEP MOUNTAINS), MULTIPLE AIRBASES & 3D CLOUDS
+    // 3. TERRAIN (EXACT HEIGHTMAP + BARYCENTRIC COLLISION), AIRBASES & CLOUDS
     // --------------------------------------------------------------------------
     const AIRBASES = [
       { name: 'EDWARDS MAIN RWY 36',     x: 0,      z: -1480,  length: 3200, width: 46, yaw: 0, hangars: 5 },
       { name: 'NORTH VALLEY FOB 36',     x: -7500,  z: -14500, length: 2600, width: 42, yaw: 0, hangars: 3 },
       { name: 'EAST CANYON STRIP 36',    x: 9200,   z: -8500,  length: 2400, width: 40, yaw: 0, hangars: 2 },
-      // New bases tucked right along the winding canyon pass: canyonCenterX = sin(z * 0.00024) * 3800 - 1800
       { name: 'CANYON GATE OUTPOST 36',  x: 1120,   z: 4000,   length: 2500, width: 42, yaw: 0, hangars: 3 },
       { name: 'SERPENT PASS BASE 36',    x: 1850,   z: -6000,  length: 2600, width: 44, yaw: 0, hangars: 4 },
       { name: 'SHADOW GORGE FOB 36',     x: -1450,  z: -13500, length: 2700, width: 44, yaw: 0, hangars: 4 },
       { name: 'REDROCK CANYON AFB 36',   x: -5560,  z: -20000, length: 2800, width: 46, yaw: 0, hangars: 5 }
     ];
 
-    // Raw continuous terrain height (no lakes: ~40% lush grass meadows, ~60% steep towering mountains)
+    // Raw continuous terrain height (flattened strictly around all airbases)
     function getRawTerrainHeightAt(x, z) {
       let valleyFactor = 1.0;
       for (let i = 0; i < AIRBASES.length; i++) {
@@ -960,13 +1071,11 @@
       const massifMask = Math.sin(x * 0.00017 + 0.4) * Math.cos(z * 0.00017 - 0.3)
                        + 0.35 * Math.sin((x - z) * 0.00029);
       if (massifMask < -0.14) {
-        // Gentle rolling grass meadow plains (0m to 18m)
         const meadowUndulation = (Math.sin(x * 0.0005) * Math.cos(z * 0.0005) + 1.0) * 9.0;
         return meadowUndulation * valleyFactor * valleyFactor;
       }
 
       const massifStrength = Math.min(1.0, (massifMask + 0.14) / 0.52);
-      // Combine ridged multifractal noise with sharp power curve for very steep, tall, varying peaks
       const r1 = 1.0 - Math.abs(Math.sin(x * 0.00038) * Math.cos(z * 0.00036));
       const r2 = (1.0 - Math.abs(Math.sin(x * 0.00095 + 1.3) * Math.sin(z * 0.00090 - 0.7))) * 0.62;
       const r3 = Math.abs(Math.cos((x + z) * 0.0018)) * 0.30;
@@ -976,24 +1085,97 @@
       return (10.0 + rawHeight) * valleyFactor * valleyFactor;
     }
 
-    // Effective surface height for aircraft physics
-    function getTerrainHeightAt(x, z) {
-      return Math.max(0, getRawTerrainHeightAt(x, z));
+    // Precompute the exact vertex height grid so the physics engine queries
+    // the EXACT same triangles that WebGL renders. Zero invisible cliffs or clipping!
+    function populateTerrainHeightGrid() {
+      for (let iz = 0; iz <= TERRAIN_SEGMENTS; iz++) {
+        const z = -TERRAIN_HALF + iz * TERRAIN_CELL;
+        for (let ix = 0; ix <= TERRAIN_SEGMENTS; ix++) {
+          const x = -TERRAIN_HALF + ix * TERRAIN_CELL;
+          terrainHeightGrid[iz * TERRAIN_STRIDE + ix] = getRawTerrainHeightAt(x, z);
+        }
+      }
     }
 
-    function isWaterAt() {
+    // Exact barycentric triangle lookup matching PlaneGeometry's diagonal split
+    // (after rotateX(-PI/2): tri1 = (0,0)-(1,0)-(0,1), tri2 = (1,0)-(1,1)-(0,1))
+    function getTerrainHeightAt(x, z) {
+      const fx = THREE.MathUtils.clamp((x + TERRAIN_HALF) / TERRAIN_CELL, 0, TERRAIN_SEGMENTS - 0.0001);
+      const fz = THREE.MathUtils.clamp((z + TERRAIN_HALF) / TERRAIN_CELL, 0, TERRAIN_SEGMENTS - 0.0001);
+
+      const ix = Math.floor(fx);
+      const iz = Math.floor(fz);
+      const u = fx - ix;
+      const v = fz - iz;
+
+      const row0 = iz * TERRAIN_STRIDE;
+      const row1 = (iz + 1) * TERRAIN_STRIDE;
+
+      const h00 = terrainHeightGrid[row0 + ix];
+      const h10 = terrainHeightGrid[row0 + ix + 1];
+      const h01 = terrainHeightGrid[row1 + ix];
+      const h11 = terrainHeightGrid[row1 + ix + 1];
+
+      let h;
+      if (u + v <= 1.0) {
+        h = h00 + u * (h10 - h00) + v * (h01 - h00);
+      } else {
+        h = h11 + (1.0 - u) * (h01 - h11) + (1.0 - v) * (h10 - h11);
+      }
+
+      // If directly on top of a paved runway, return the runway surface elevation
+      for (let i = 0; i < AIRBASES.length; i++) {
+        const b = AIRBASES[i];
+        if (Math.abs(x - b.x) <= b.width * 0.5 + 1.5 && Math.abs(z - b.z) <= b.length * 0.5 + 4) {
+          return Math.max(h, 0.28);
+        }
+      }
+
+      return Math.max(0, h);
+    }
+
+    // Compute exact surface unit normal at (x, z) for smooth cliff bounce & sliding
+    const _terrainNormal = new THREE.Vector3(0, 1, 0);
+    function getTerrainNormalAt(x, z, outVec = _terrainNormal) {
+      const eps = 2.0;
+      const hL = getTerrainHeightAt(x - eps, z);
+      const hR = getTerrainHeightAt(x + eps, z);
+      const hD = getTerrainHeightAt(x, z - eps);
+      const hU = getTerrainHeightAt(x, z + eps);
+      return outVec.set(hL - hR, 2.0 * eps, hD - hU).normalize();
+    }
+
+    function isOnRunwayAt(x, z) {
+      for (let i = 0; i < AIRBASES.length; i++) {
+        const b = AIRBASES[i];
+        if (Math.abs(x - b.x) <= b.width * 0.5 + 6 && Math.abs(z - b.z) <= b.length * 0.5 + 10) {
+          return true;
+        }
+      }
       return false;
     }
 
     function buildEnvironment() {
+      populateTerrainHeightGrid();
+
       const envGroup = new THREE.Group();
 
-      // Vast Low-Poly Terrain Ground Plane (non-indexed + flatShading for crisp rigid triangles)
-      const baseGroundGeo = new THREE.PlaneGeometry(96000, 96000, 150, 150);
+      // Vast Low-Poly Terrain Ground Plane constructed directly from terrainHeightGrid
+      const baseGroundGeo = new THREE.PlaneGeometry(TERRAIN_SIZE, TERRAIN_SIZE, TERRAIN_SEGMENTS, TERRAIN_SEGMENTS);
       baseGroundGeo.rotateX(-Math.PI / 2);
-      const groundGeo = baseGroundGeo.toNonIndexed();
 
-      // Displace vertices into lush grass meadows and steep towering low-poly mountains
+      const basePos = baseGroundGeo.attributes.position;
+      for (let i = 0; i < basePos.count; i++) {
+        const x = basePos.getX(i);
+        const z = basePos.getZ(i);
+        const ix = Math.round((x + TERRAIN_HALF) / TERRAIN_CELL);
+        const iz = Math.round((z + TERRAIN_HALF) / TERRAIN_CELL);
+        const clampedIx = Math.max(0, Math.min(TERRAIN_SEGMENTS, ix));
+        const clampedIz = Math.max(0, Math.min(TERRAIN_SEGMENTS, iz));
+        basePos.setY(i, terrainHeightGrid[clampedIz * TERRAIN_STRIDE + clampedIx]);
+      }
+
+      const groundGeo = baseGroundGeo.toNonIndexed();
       const posAttr = groundGeo.attributes.position;
       const colors = [];
       const lushMeadow = new THREE.Color(0x4d8c3a);
@@ -1007,8 +1189,7 @@
       for (let i = 0; i < posAttr.count; i++) {
         const x = posAttr.getX(i);
         const z = posAttr.getZ(i);
-        const y = getRawTerrainHeightAt(x, z);
-        posAttr.setY(i, y);
+        const y = posAttr.getY(i);
 
         if (y < 45) {
           const meadowVar = 0.5 + 0.5 * Math.sin(x * 0.0015) * Math.cos(z * 0.0015);
@@ -1034,8 +1215,8 @@
         roughness: 0.9,
         metalness: 0.04,
         polygonOffset: true,
-        polygonOffsetFactor: 3,
-        polygonOffsetUnits: 3
+        polygonOffsetFactor: 2,
+        polygonOffsetUnits: 2
       });
       const terrainMesh = new THREE.Mesh(groundGeo, groundMat);
       terrainMesh.receiveShadow = true;
@@ -1087,10 +1268,10 @@
         const edgeGeo = new THREE.PlaneGeometry(1.1, runwayLength - 10);
         edgeGeo.rotateX(-Math.PI / 2);
         const leftEdge = new THREE.Mesh(edgeGeo, stripeMat);
-        leftEdge.position.set(-runwayWidth / 2 + 1.5, 0.42, 0);
+        leftEdge.position.set(-runwayWidth / 2 + 1.5, 0.36, 0);
         leftEdge.renderOrder = 2;
         const rightEdge = new THREE.Mesh(edgeGeo, stripeMat);
-        rightEdge.position.set(runwayWidth / 2 - 1.5, 0.42, 0);
+        rightEdge.position.set(runwayWidth / 2 - 1.5, 0.36, 0);
         rightEdge.renderOrder = 2;
         baseGroup.add(leftEdge, rightEdge);
 
@@ -1101,7 +1282,7 @@
           for (let k = -5; k <= 5; k++) {
             if (k === 0) continue;
             const key = new THREE.Mesh(keyGeo, stripeMat);
-            key.position.set(k * 3.5, 0.42, endZ);
+            key.position.set(k * 3.5, 0.36, endZ);
             key.renderOrder = 2;
             baseGroup.add(key);
           }
@@ -1112,7 +1293,7 @@
         dashGeo.rotateX(-Math.PI / 2);
         for (let z = halfLen - 70; z > -halfLen + 70; z -= 55) {
           const dash = new THREE.Mesh(dashGeo, stripeMat);
-          dash.position.set(0, 0.42, z);
+          dash.position.set(0, 0.36, z);
           dash.renderOrder = 2;
           baseGroup.add(dash);
         }
@@ -1164,9 +1345,8 @@
       }
 
       // Scattered Volumetric-Style Low-Poly 3D Clouds + Surreal 8,000 ft (2,438 m) Cloud Deck
-      const CLOUD_DECK_Y = 2438; // 8,000 feet in meters
+      const CLOUD_DECK_Y = 2438;
 
-      // 1. Continuous Surreal Cloud Sea Stratus Layer at 8,000 ft (looks backlit/soft from ground, bright & sculpted from above)
       const deckGeo = new THREE.PlaneGeometry(96000, 96000, 96, 96);
       deckGeo.rotateX(-Math.PI / 2);
       const deckPos = deckGeo.attributes.position;
@@ -1178,7 +1358,6 @@
       for (let i = 0; i < deckPos.count; i++) {
         const x = deckPos.getX(i);
         const z = deckPos.getZ(i);
-        // Billowing wave ridges + dramatic blue-sky openings ("sucker holes") to glimpse terrain/lakes below
         const billow = Math.sin(x * 0.00045) * Math.cos(z * 0.00045) * 65
                      + Math.sin((x + z) * 0.0011) * 28;
         deckPos.setY(i, billow);
@@ -1200,7 +1379,6 @@
       cloudDeckMesh.position.y = CLOUD_DECK_Y;
       envGroup.add(cloudDeckMesh);
 
-      // 2. Dense 3D Volumetric Cumulus Billows concentrated right along the 8,000 ft Deck
       const cloudMat = new THREE.MeshBasicMaterial({
         color: 0xf4f9ff,
         transparent: true,
@@ -1226,7 +1404,6 @@
           puff.updateMatrix();
           cloud.add(puff);
         }
-        // Cluster 85% of volumetric clouds tightly around 8,000 ft (2,320m - 2,580m), plus a few lower/towering puffs
         const isDeckCloud = c < 220;
         const altY = isDeckCloud
           ? CLOUD_DECK_Y + (Math.random() - 0.45) * 240
@@ -1281,7 +1458,7 @@
         roughness: 0.8
       });
 
-      // 4A. Area-Ruled ("Coke Bottle") Fuselage via LatheGeometry along Z
+      // Area-Ruled Fuselage
       const fuselageProfile = [
         new THREE.Vector2(0.001, -7.40),
         new THREE.Vector2(0.04,  -6.40),
@@ -1304,7 +1481,6 @@
       fuselageMesh.receiveShadow = true;
       aircraft.add(fuselageMesh);
 
-      // Nose anti-glare black panel & red cheatline stripe
       const glareGeo = new THREE.CylinderGeometry(0.14, 0.44, 2.3, 16, 1, true, -Math.PI * 0.35, Math.PI * 0.7);
       glareGeo.rotateX(Math.PI / 2);
       const glareMesh = new THREE.Mesh(glareGeo, cockpitInteriorMat);
@@ -1318,14 +1494,12 @@
       stripeMesh.position.set(0, -0.02, 0.6);
       aircraft.add(stripeMesh);
 
-      // Needle-sharp Pitot Nose Boom
       const pitotGeo = new THREE.CylinderGeometry(0.004, 0.032, 1.65, 10);
       pitotGeo.rotateX(Math.PI / 2);
       const pitotMesh = new THREE.Mesh(pitotGeo, darkMetalMat);
       pitotMesh.position.set(0, 0, -8.15);
       aircraft.add(pitotMesh);
 
-      // 4B. Tandem Bubble Canopy & Dual Ejection Seats
       const cockpitTub = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.32, 3.8), cockpitInteriorMat);
       cockpitTub.position.set(0, 0.38, -1.65);
       aircraft.add(cockpitTub);
@@ -1345,7 +1519,6 @@
       canopyMesh.position.set(0, 0.42, -1.65);
       aircraft.add(canopyMesh);
 
-      // 4C. Twin Side-Mounted Engine Air Intakes & Nacelles (Grouped separately for localized breakage)
       const leftEngineGroup = new THREE.Group();
       const rightEngineGroup = new THREE.Group();
       for (const side of [-1, 1]) {
@@ -1365,7 +1538,6 @@
         aircraft.add(targetGroup);
       }
 
-      // 4D. Thin Swept Main Wings, Animated Ailerons & Wingtip Navigation Pods (Separate Left/Right Wing Groups)
       const wingShape = new THREE.Shape();
       wingShape.moveTo(0.55, -0.60);
       wingShape.lineTo(3.95,  1.25);
@@ -1373,15 +1545,14 @@
       wingShape.lineTo(0.55,  2.45);
       wingShape.closePath();
 
-      const wingExtrudeSettings = {
+      const singleWingGeo = new THREE.ExtrudeGeometry(wingShape, {
         depth: 0.09,
         bevelEnabled: true,
         bevelSegments: 2,
         steps: 1,
         bevelSize: 0.03,
         bevelThickness: 0.03
-      };
-      const singleWingGeo = new THREE.ExtrudeGeometry(wingShape, wingExtrudeSettings);
+      });
       singleWingGeo.rotateX(Math.PI / 2);
 
       const leftWingGroup = new THREE.Group();
@@ -1443,7 +1614,6 @@
       strobeHalo.position.copy(strobeBulb.position);
       aircraft.add(strobeBulb, strobeHalo);
 
-      // 4E. Tall Swept Vertical Stabilizer, Rudder & All-Moving Horizontal Stabilators (Grouped as Tail Assembly)
       const tailGroup = new THREE.Group();
       const vTailShape = new THREE.Shape();
       vTailShape.moveTo(0, 0);
@@ -1498,7 +1668,6 @@
       tailGroup.add(leftStabilator, rightStabilator);
       aircraft.add(tailGroup);
 
-      // 4F. Twin J85 Exhaust Nozzles & Dynamic Electric-Blue Afterburner Plumes
       const afterburnerPlumes = [];
       for (const side of [-1, 1]) {
         const xOff = side * 0.27;
@@ -1572,7 +1741,6 @@
         });
       }
 
-      // Transonic Prandtl-Glauert Vapor Cone (visible near Mach 1.0)
       const vaporConeGeo = new THREE.ConeGeometry(3.4, 4.2, 28, 1, true);
       vaporConeGeo.rotateX(-Math.PI / 2);
       const vaporConeMat = new THREE.MeshBasicMaterial({
@@ -1588,7 +1756,6 @@
       vaporCone.visible = false;
       aircraft.add(vaporCone);
 
-      // Sonic Boom Expanding Shockwave Ring (triggers when crossing Mach 1.0)
       const sonicRingGeo = new THREE.RingGeometry(1.2, 2.8, 40);
       const sonicRingMat = new THREE.MeshBasicMaterial({
         color: 0xeef8ff,
@@ -1602,7 +1769,6 @@
       sonicRing.visible = false;
       scene.add(sonicRing);
 
-      // 4G. Retractable Tricycle Landing Gear
       const gearGroup = new THREE.Group();
       const strutMat = new THREE.MeshStandardMaterial({ color: 0xdbe2e8, metalness: 0.6, roughness: 0.3 });
       const tireMat = new THREE.MeshStandardMaterial({ color: 0x181a1c, roughness: 0.9 });
@@ -1651,7 +1817,7 @@
     const talon = createT38Talon();
 
     // --------------------------------------------------------------------------
-    // 4G2. ZERO-GC OBJECT-POOLED PARTICLE SYSTEM (NO RUNTIME ALLOCATION LAGS)
+    // 4G2. ZERO-GC OBJECT-POOLED PARTICLE SYSTEM
     // --------------------------------------------------------------------------
     const PARTICLE_POOL_SIZE = 140;
     const fxSphereGeo = new THREE.DodecahedronGeometry(1, 0);
@@ -1838,7 +2004,6 @@
       }
     }
 
-    // Procedural Web Audio API Twin-Jet Turbine & Afterburner Synthesizer
     const jetAudio = {
       ctx: null,
       enabled: false,
@@ -1854,7 +2019,6 @@
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         jetAudio.ctx = new AudioCtx();
 
-        // High-frequency compressor whine
         jetAudio.turbineOsc = jetAudio.ctx.createOscillator();
         jetAudio.turbineOsc.type = 'sawtooth';
         jetAudio.turbineOsc.frequency.value = 140;
@@ -1867,7 +2031,6 @@
         jetAudio.turbineOsc.connect(whineFilter).connect(jetAudio.turbineGain).connect(jetAudio.ctx.destination);
         jetAudio.turbineOsc.start();
 
-        // Low-frequency jet exhaust & afterburner roar (filtered white noise)
         const bufferSize = jetAudio.ctx.sampleRate * 2;
         const noiseBuffer = jetAudio.ctx.createBuffer(1, bufferSize, jetAudio.ctx.sampleRate);
         const output = noiseBuffer.getChannelData(0);
@@ -1902,7 +2065,6 @@
       const ctx = jetAudio.ctx;
       const now = ctx.currentTime;
 
-      // Sub-bass shockwave thump
       const subOsc = ctx.createOscillator();
       subOsc.type = 'triangle';
       subOsc.frequency.setValueAtTime(110, now);
@@ -1914,7 +2076,6 @@
       subOsc.start(now);
       subOsc.stop(now + 1.25);
 
-      // Broadband explosion crackle & rumble
       const len = Math.floor(ctx.sampleRate * 1.6);
       const buf = ctx.createBuffer(1, len, ctx.sampleRate);
       const data = buf.getChannelData(0);
@@ -1937,7 +2098,6 @@
       const ctx = jetAudio.ctx;
       const now = ctx.currentTime;
 
-      // Double N-wave pressure crack (classic twin supersonic shockwave)
       for (let wave = 0; wave < 2; wave++) {
         const t0 = now + wave * 0.085;
         const osc = ctx.createOscillator();
@@ -1962,9 +2122,8 @@
       position: new THREE.Vector3(),
       velocity: new THREE.Vector3(),
       quaternion: new THREE.Quaternion(),
-      angularVelocity: new THREE.Vector3(), // Local pitch(x), yaw(y), roll(z) rad/s
+      angularVelocity: new THREE.Vector3(),
 
-      // Distinct Component Structural Integrity Zones
       parts: {
         leftWing: true,
         rightWing: true,
@@ -1974,18 +2133,35 @@
         landingGear: true
       },
 
-      // Smoothed control-surface deflections for silky-smooth handling
+      // 5-Zone Modular Combat HP (0..100)
+      hp: {
+        leftWing: 100,
+        rightWing: 100,
+        tail: 100,
+        engine: 100,
+        fuselage: 100
+      },
+
+      respawnTimer: 0,
+      kills: 0,
+      deaths: 0,
+      callsign: 'TALON-' + Math.floor(100 + Math.random() * 900),
+      firingGun: false,
+      gunCooldown: 0,
+      missileCooldown: 0,
+      lockTargetId: null,
+      lockProgress: 0, // 0..1 (2.0s to lock)
+
       smoothPitch: 0,
       smoothRoll: 0,
       smoothYaw: 0,
 
-      throttle: 0.0,         // 0.0 to 1.0 (>0.80 engages twin afterburners)
+      throttle: 0.0,
       gearDown: true,
-      gearDeployRatio: 1.0,  // Smooth animation 0..1
+      gearDeployRatio: 1.0,
       brakesActive: false,
       onGround: true,
 
-      // Telemetry readouts
       airspeedMps: 0,
       knots: 0,
       mach: 0,
@@ -2003,8 +2179,7 @@
       crashReason: '',
       crashShake: 0,
 
-      // Camera & Start mode
-      cameraMode: 0, // 0 = Chase, 1 = Cockpit HUD, 2 = Free Orbit
+      cameraMode: 0,
       spawnInAir: false,
       orbitYaw: 0.45,
       orbitPitch: 0.22,
@@ -2031,13 +2206,21 @@
       state.sonicBoomTimer = 0;
       document.getElementById('crash-banner').style.display = 'none';
 
-      // Restore all aircraft structural zones & meshes
       state.parts.leftWing = true;
       state.parts.rightWing = true;
       state.parts.leftEngine = true;
       state.parts.rightEngine = true;
       state.parts.tail = true;
       state.parts.landingGear = true;
+
+      state.hp.leftWing = 100;
+      state.hp.rightWing = 100;
+      state.hp.tail = 100;
+      state.hp.engine = 100;
+      state.hp.fuselage = 100;
+      state.respawnTimer = 0;
+      state.lockTargetId = null;
+      state.lockProgress = 0;
 
       talon.mesh.visible = state.cameraMode !== 1;
       talon.leftWingGroup.visible = true;
@@ -2052,12 +2235,12 @@
       state.smoothPitch = 0;
       state.smoothRoll = 0;
       state.smoothYaw = 0;
-      state.quaternion.identity(); // Facing -Z (North / Runway 36)
+      state.quaternion.identity();
       clearWingTrails();
 
       if (!inAir) {
-        // Runway 36 Threshold Start
-        state.position.set(0, T38_SPEC.gearHeight, 80);
+        const startGroundY = getTerrainHeightAt(0, 80);
+        state.position.set(0, startGroundY + T38_SPEC.gearHeight, 80);
         state.velocity.set(0, 0, 0);
         state.throttle = 0.0;
         state.gearDown = true;
@@ -2067,7 +2250,6 @@
         document.getElementById('spawn-mode-label').textContent = 'RUNWAY 36';
         showToast('RESET: RUNWAY 36 THRESHOLD');
       } else {
-        // High-Speed Mid-Air Cruise Start (4,500 ft, 380 KIAS)
         const startAltMeters = 4500 / M_TO_FEET;
         const startSpeedMps = 380 / MPS_TO_KNOTS;
         state.position.set(0, startAltMeters, 0);
@@ -2082,7 +2264,6 @@
       }
     }
 
-    // Keyboard Controls
     window.addEventListener('keydown', (e) => {
       keys[e.code] = true;
 
@@ -2108,24 +2289,36 @@
         document.getElementById('controls-panel').classList.toggle('hidden');
       } else if (e.code === 'KeyM') {
         toggleJetAudio();
+      } else if (e.code === 'KeyE') {
+        tryFireMissile();
+      }
+      if (e.code === 'Space') {
+        e.preventDefault();
+        state.firingGun = true;
       }
     });
 
     window.addEventListener('keyup', (e) => {
       keys[e.code] = false;
+      if (e.code === 'Space') state.firingGun = false;
     });
 
-    // Free-Look Orbit Mouse Drag & Zoom
     let isDragging = false;
     let prevMouseX = 0;
     let prevMouseY = 0;
 
     window.addEventListener('mousedown', (e) => {
+      if (e.button === 0 && state.cameraMode !== 2) state.firingGun = true;
+      if (e.button === 2) tryFireMissile();
       isDragging = true;
       prevMouseX = e.clientX;
       prevMouseY = e.clientY;
     });
-    window.addEventListener('mouseup', () => { isDragging = false; });
+    window.addEventListener('mouseup', (e) => {
+      if (e.button === 0) state.firingGun = false;
+      isDragging = false;
+    });
+    window.addEventListener('contextmenu', (e) => e.preventDefault());
     window.addEventListener('mousemove', (e) => {
       if (!isDragging || state.cameraMode !== 2) return;
       const dx = e.clientX - prevMouseX;
@@ -2141,7 +2334,6 @@
       }
     }, { passive: true });
 
-    // Main 6-DOF Aerodynamic Step & Localized Structural Hitbox Evaluation
     function breakAircraftPart(partKey, label, localOffset, colorHex = 0xf4f7fa) {
       if (!state.parts[partKey]) return;
       state.parts[partKey] = false;
@@ -2176,18 +2368,488 @@
       document.getElementById('crash-reason').textContent = reason;
       document.getElementById('crash-banner').style.display = 'block';
       triggerExplosion(state.position.clone(), state.velocity.clone());
+      state.deaths++;
+      state.respawnTimer = 3.0;
     }
 
-    // Component Hitboxes in Aircraft Local Space
+    // --------------------------------------------------------------------------
+    // 5B. PEERJS SINGLE-ROOM MULTIPLAYER, WEAPONS & MODULAR DAMAGE SYSTEM
+    // --------------------------------------------------------------------------
+    const GLOBAL_HOST_ID = 't38-global-dogfight-arena-v1';
+    let peer = null;
+    let myPeerId = '';
+    let isHost = false;
+    const hostConnections = new Map(); // host -> Map<peerId, DataConnection>
+    let hostConn = null;               // client -> DataConnection to host
+    const remotePlayers = new Map();   // peerId -> { id, callsign, mesh, pos, targetPos, quat, targetQuat, vel, hp, parts, kills, deaths, lastSeen }
+    let knownPeerIds = new Set();
+    let netSyncAccum = 0;
+
+    const tracerGeo = new THREE.BoxGeometry(0.18, 0.18, 4.5);
+    const tracerMat = new THREE.MeshBasicMaterial({ color: 0xffe066 });
+    const missileGeo = new THREE.ConeGeometry(0.28, 2.6, 8);
+    missileGeo.rotateX(-Math.PI / 2);
+    const missileMat = new THREE.MeshBasicMaterial({ color: 0xff3b30 });
+    const activeBullets = [];
+    const activeMissiles = [];
+    let rosterBroadcastAccum = 0;
+
+    function updateNetBadge(text) {
+      const el = document.getElementById('net-status-label');
+      if (el) el.textContent = text;
+    }
+
+    function broadcastRoster() {
+      if (!isHost) return;
+      const roster = [{
+        id: myPeerId,
+        callsign: state.callsign,
+        kills: state.kills,
+        deaths: state.deaths,
+        crashed: state.crashed
+      }];
+      for (const [id, rp] of remotePlayers) {
+        roster.push({
+          id,
+          callsign: rp.callsign,
+          kills: rp.kills,
+          deaths: rp.deaths,
+          crashed: rp.crashed
+        });
+      }
+      sendNetEvent({ type: 'roster', list: roster });
+    }
+
+    function playGunSound() {
+      if (!jetAudio.enabled || !jetAudio.ctx) return;
+      const ctx = jetAudio.ctx;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(185, now);
+      osc.frequency.exponentialRampToValueAtTime(55, now + 0.045);
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.055);
+    }
+
+    function playLockBeep(locked) {
+      if (!jetAudio.enabled || !jetAudio.ctx) return;
+      const ctx = jetAudio.ctx;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(locked ? 1650 : 920, now);
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.05, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.09);
+    }
+
+    function createRemoteJet(peerId, callsign) {
+      const clone = createT38Talon();
+      clone.mesh.traverse((child) => {
+        if (child.isMesh && child.material && child.material.color && child.material.color.getHex() === 0xf4f7fa) {
+          child.material = child.material.clone();
+          child.material.color.setHex(0xd6dee6);
+        }
+      });
+      const entry = {
+        id: peerId,
+        callsign: callsign || ('HOSTILE-' + peerId.slice(0, 4).toUpperCase()),
+        talon: clone,
+        pos: new THREE.Vector3(),
+        targetPos: new THREE.Vector3(),
+        quat: new THREE.Quaternion(),
+        targetQuat: new THREE.Quaternion(),
+        vel: new THREE.Vector3(),
+        parts: { leftWing: true, rightWing: true, leftEngine: true, rightEngine: true, tail: true },
+        kills: 0,
+        deaths: 0,
+        crashed: false,
+        lastSeen: performance.now()
+      };
+      remotePlayers.set(peerId, entry);
+      return entry;
+    }
+
+    function removeRemoteJet(peerId) {
+      const entry = remotePlayers.get(peerId);
+      if (!entry) return;
+      scene.remove(entry.talon.mesh);
+      scene.remove(entry.talon.sonicRing);
+      remotePlayers.delete(peerId);
+    }
+
+    function applyLocalDamage(zone, amount, attackerId) {
+      if (state.crashed) return;
+      state.hp[zone] = Math.max(0, state.hp[zone] - amount);
+      state.crashShake = Math.max(state.crashShake, 0.25);
+
+      if (zone === 'leftWing' && state.hp.leftWing <= 0) {
+        breakAircraftPart('leftWing', 'LEFT WING', new THREE.Vector3(-3.2, 0, 1.6), 0xf4f7fa);
+      } else if (zone === 'rightWing' && state.hp.rightWing <= 0) {
+        breakAircraftPart('rightWing', 'RIGHT WING', new THREE.Vector3(3.2, 0, 1.6), 0xf4f7fa);
+      } else if (zone === 'tail' && state.hp.tail <= 0) {
+        breakAircraftPart('tail', 'TAIL STABILIZER', new THREE.Vector3(0, 1.4, 6.2), 0xc8232c);
+      } else if (zone === 'engine') {
+        if (state.hp.engine <= 40 && state.parts.leftEngine) {
+          state.parts.leftEngine = false;
+          showToast('ENGINE DAMAGED: THROTTLE CAPPED AT 30%');
+        }
+        if (state.hp.engine <= 0 && state.parts.rightEngine) {
+          state.parts.rightEngine = false;
+          showToast('ENGINE DESTROYED: GLIDE ONLY');
+        }
+      }
+
+      if (state.hp.fuselage <= 0) {
+        sendNetEvent({ type: 'kill', killerId: attackerId, victimId: myPeerId });
+        triggerCrash('SHOT DOWN IN COMBAT');
+      }
+    }
+
+    function fireGatlingGun(isRemote = false, originPos = null, dirVec = null, ownerId = myPeerId) {
+      const pos = originPos ? originPos.clone() : new THREE.Vector3(0, -0.15, -7.8).applyQuaternion(state.quaternion).add(state.position);
+      const dir = dirVec ? dirVec.clone().normalize() : new THREE.Vector3(0, 0, -1).applyQuaternion(state.quaternion).normalize();
+      const speed = 780;
+      const mesh = new THREE.Mesh(tracerGeo, tracerMat);
+      mesh.position.copy(pos);
+      mesh.lookAt(pos.clone().add(dir));
+      scene.add(mesh);
+
+      activeBullets.push({
+        mesh,
+        pos,
+        vel: dir.multiplyScalar(speed).add(isRemote ? new THREE.Vector3() : state.velocity.clone()),
+        life: 1.6,
+        ownerId
+      });
+
+      if (!isRemote) {
+        playGunSound();
+        sendNetEvent({ type: 'gun', pos: pos.toArray(), dir: dir.clone().normalize().toArray(), ownerId: myPeerId });
+      }
+    }
+
+    function tryFireMissile() {
+      if (state.crashed || state.missileCooldown > 0 || !state.lockTargetId || state.lockProgress < 1.0) return;
+      fireMissile(state.lockTargetId, false, null, null, myPeerId);
+      state.missileCooldown = 4.0;
+      state.lockProgress = 0;
+      showToast('FOX-2! MISSILE AWAY');
+    }
+
+    function fireMissile(targetId, isRemote = false, originPos = null, dirVec = null, ownerId = myPeerId) {
+      const pos = originPos ? originPos.clone() : new THREE.Vector3(0, -0.45, -2.5).applyQuaternion(state.quaternion).add(state.position);
+      const dir = dirVec ? dirVec.clone().normalize() : new THREE.Vector3(0, 0, -1).applyQuaternion(state.quaternion).normalize();
+      const mesh = new THREE.Mesh(missileGeo, missileMat);
+      mesh.position.copy(pos);
+      mesh.lookAt(pos.clone().add(dir));
+      scene.add(mesh);
+
+      activeMissiles.push({
+        mesh,
+        pos,
+        vel: dir.multiplyScalar(390),
+        targetId,
+        life: 8.0,
+        ownerId
+      });
+
+      if (!isRemote) {
+        sendNetEvent({ type: 'missile', targetId, pos: pos.toArray(), dir: dir.clone().normalize().toArray(), ownerId: myPeerId });
+      }
+    }
+
+    function updateWeaponsAndLock(dt) {
+      if (state.gunCooldown > 0) state.gunCooldown -= dt;
+      if (state.missileCooldown > 0) state.missileCooldown -= dt;
+
+      if (!state.crashed && state.firingGun && state.gunCooldown <= 0) {
+        fireGatlingGun(false);
+        state.gunCooldown = 0.055; // ~1,100 RPM
+      }
+
+      // Target Lock-On check (keep enemy inside central reticle for 2.0s)
+      const lockRing = document.getElementById('lock-ring');
+      const lockText = document.getElementById('lock-status-text');
+      let bestTarget = null;
+      let bestDot = 0.945; // Wider ~19 deg lock-on cone
+      const fwd = _fwd.set(0, 0, -1).applyQuaternion(state.quaternion).normalize();
+
+      if (!state.crashed) {
+        for (const [id, rp] of remotePlayers) {
+          if (rp.crashed) continue;
+          const toTarget = _tmpVec.copy(rp.pos).sub(state.position);
+          const dist = toTarget.length();
+          if (dist < 40 || dist > 6000) continue;
+          const dot = toTarget.normalize().dot(fwd);
+          if (dot > bestDot) {
+            bestDot = dot;
+            bestTarget = id;
+          }
+        }
+      }
+
+      if (bestTarget) {
+        if (state.lockTargetId !== bestTarget) {
+          state.lockTargetId = bestTarget;
+          state.lockProgress = 0;
+        }
+        const prev = state.lockProgress;
+        state.lockProgress = Math.min(1.0, state.lockProgress + dt / 2.0);
+        if (Math.floor(prev * 4) !== Math.floor(state.lockProgress * 4)) {
+          playLockBeep(state.lockProgress >= 1.0);
+        }
+        lockRing.style.strokeDashoffset = (351.86 * (1 - state.lockProgress)).toFixed(1);
+        lockRing.style.stroke = state.lockProgress >= 1.0 ? '#ff2a2a' : '#ffaa00';
+        lockText.style.display = 'block';
+        lockText.textContent = state.lockProgress >= 1.0 ? 'LOCKED — [E] FIRE' : 'LOCKING...';
+        lockText.classList.toggle('locked', state.lockProgress >= 1.0);
+      } else {
+        state.lockTargetId = null;
+        state.lockProgress = 0;
+        lockRing.style.strokeDashoffset = '351.86';
+        lockText.style.display = 'none';
+      }
+
+      // Update Bullets & Hit Detection
+      for (let i = activeBullets.length - 1; i >= 0; i--) {
+        const b = activeBullets[i];
+        b.life -= dt;
+        b.vel.y -= GRAVITY * 0.6 * dt;
+        b.pos.addScaledVector(b.vel, dt);
+        b.mesh.position.copy(b.pos);
+
+        let hit = b.life <= 0 || b.pos.y <= getTerrainHeightAt(b.pos.x, b.pos.z);
+        if (!hit && b.ownerId === myPeerId) {
+          for (const [id, rp] of remotePlayers) {
+            if (rp.crashed) continue;
+            if (b.pos.distanceTo(rp.pos) < 18.0) { // Wider Gatling hitbox
+              const zones = ['leftWing', 'rightWing', 'tail', 'engine', 'fuselage'];
+              const zone = zones[Math.floor(Math.random() * zones.length)];
+              sendNetEvent({ type: 'hit', targetId: id, zone, amount: 18, attackerId: myPeerId });
+              spawnPartBreakDebris(b.pos, b.vel, 0xffaa00);
+              hit = true;
+              break;
+            }
+          }
+        }
+        if (hit) {
+          scene.remove(b.mesh);
+          activeBullets.splice(i, 1);
+        }
+      }
+
+      // Update Lock-On Missiles
+      for (let i = activeMissiles.length - 1; i >= 0; i--) {
+        const m = activeMissiles[i];
+        m.life -= dt;
+
+        let targetPos = null;
+        if (m.targetId === myPeerId && !state.crashed) {
+          targetPos = state.position;
+        } else if (remotePlayers.has(m.targetId)) {
+          const rp = remotePlayers.get(m.targetId);
+          if (!rp.crashed) targetPos = rp.pos;
+        }
+
+        if (targetPos) {
+          const desired = _tmpVec.copy(targetPos).sub(m.pos).normalize().multiplyScalar(420);
+          m.vel.lerp(desired, Math.min(1, dt * 5.2));
+          m.mesh.lookAt(m.pos.clone().add(m.vel));
+        }
+
+        m.pos.addScaledVector(m.vel, dt);
+        m.mesh.position.copy(m.pos);
+        if (Math.random() < 0.7) {
+          spawnParticle(m.pos, new THREE.Vector3(), 0xdddddd, 0.45, 2.2, 0.45, false);
+        }
+
+        let exploded = m.life <= 0 || m.pos.y <= getTerrainHeightAt(m.pos.x, m.pos.z);
+        if (!exploded && m.ownerId === myPeerId && targetPos && m.pos.distanceTo(targetPos) < 26.0) { // Wider missile proximity fuse
+          const zones = ['fuselage', 'leftWing', 'rightWing', 'tail', 'engine'];
+          const zone = zones[Math.floor(Math.random() * zones.length)];
+          sendNetEvent({ type: 'hit', targetId: m.targetId, zone, amount: 75, attackerId: myPeerId });
+          triggerExplosion(m.pos, m.vel);
+          exploded = true;
+        }
+        if (exploded) {
+          scene.remove(m.mesh);
+          activeMissiles.splice(i, 1);
+        }
+      }
+
+      // Smooth interpolation of remote jets & erase stale/crashed planes
+      const nowMs = performance.now();
+      for (const [id, rp] of remotePlayers) {
+        if (nowMs - rp.lastSeen > 4000) {
+          removeRemoteJet(id);
+          knownPeerIds.delete(id);
+          continue;
+        }
+        if (rp.crashed) {
+          rp.talon.mesh.visible = false;
+          rp.talon.sonicRing.visible = false;
+          continue;
+        }
+        rp.pos.lerp(rp.targetPos, Math.min(1, dt * 14));
+        rp.quat.slerp(rp.targetQuat, Math.min(1, dt * 14));
+        rp.talon.mesh.position.copy(rp.pos);
+        rp.talon.mesh.quaternion.copy(rp.quat);
+        rp.talon.mesh.visible = true;
+        rp.talon.leftWingGroup.visible = rp.parts.leftWing;
+        rp.talon.rightWingGroup.visible = rp.parts.rightWing;
+        rp.talon.leftEngineGroup.visible = rp.parts.leftEngine;
+        rp.talon.rightEngineGroup.visible = rp.parts.rightEngine;
+        rp.talon.tailGroup.visible = rp.parts.tail;
+      }
+    }
+
+    function sendNetEvent(data) {
+      if (isHost) {
+        for (const [, conn] of hostConnections) {
+          if (conn.open) conn.send(data);
+        }
+      } else if (hostConn && hostConn.open) {
+        hostConn.send(data);
+      }
+    }
+
+    function handleIncomingNetData(data, senderId) {
+      if (!data || !data.type) return;
+      if (isHost && senderId && data.type !== 'roster') {
+        for (const [cid, conn] of hostConnections) {
+          if (cid !== senderId && conn.open) conn.send(data);
+        }
+      }
+      if (data.type === 'state' && data.id !== myPeerId) {
+        knownPeerIds.add(data.id);
+        let rp = remotePlayers.get(data.id);
+        if (!rp) rp = createRemoteJet(data.id, data.callsign);
+        rp.callsign = data.callsign || rp.callsign;
+        rp.targetPos.fromArray(data.pos);
+        rp.targetQuat.fromArray(data.quat);
+        rp.vel.fromArray(data.vel);
+        rp.parts = data.parts;
+        rp.kills = data.kills || 0;
+        rp.deaths = data.deaths || 0;
+        rp.crashed = !!data.crashed;
+        if (rp.crashed) {
+          rp.talon.mesh.visible = false;
+          rp.talon.sonicRing.visible = false;
+        }
+        rp.lastSeen = performance.now();
+      } else if (data.type === 'roster' && Array.isArray(data.list)) {
+        const activeIds = new Set(data.list.map((p) => p.id));
+        for (const [id] of remotePlayers) {
+          if (!activeIds.has(id)) {
+            removeRemoteJet(id);
+            knownPeerIds.delete(id);
+          }
+        }
+        for (const p of data.list) {
+          knownPeerIds.add(p.id);
+          if (p.id === myPeerId) continue;
+          let rp = remotePlayers.get(p.id);
+          if (!rp) rp = createRemoteJet(p.id, p.callsign);
+          rp.callsign = p.callsign;
+          rp.kills = p.kills;
+          rp.deaths = p.deaths;
+          rp.crashed = !!p.crashed;
+          if (rp.crashed) rp.talon.mesh.visible = false;
+        }
+      } else if (data.type === 'gun' && data.ownerId !== myPeerId) {
+        fireGatlingGun(true, new THREE.Vector3().fromArray(data.pos), new THREE.Vector3().fromArray(data.dir), data.ownerId);
+      } else if (data.type === 'missile' && data.ownerId !== myPeerId) {
+        fireMissile(data.targetId, true, new THREE.Vector3().fromArray(data.pos), new THREE.Vector3().fromArray(data.dir), data.ownerId);
+      } else if (data.type === 'hit' && data.targetId === myPeerId) {
+        applyLocalDamage(data.zone, data.amount, data.attackerId);
+      } else if (data.type === 'kill' && data.killerId === myPeerId) {
+        state.kills++;
+        showToast('SPLASH ONE! KILL CONFIRMED');
+      }
+    }
+
+    function initPeerJS(tryAsHost = true) {
+      if (typeof Peer === 'undefined') {
+        updateNetBadge('OFFLINE (NO CDN)');
+        return;
+      }
+      if (peer) {
+        try { peer.destroy(); } catch (e) {}
+      }
+
+      if (tryAsHost) {
+        peer = new Peer(GLOBAL_HOST_ID);
+        peer.on('open', (id) => {
+          isHost = true;
+          myPeerId = id;
+          knownPeerIds.add(id);
+          updateNetBadge('HOST (ONLINE)');
+          showToast('HOSTING GLOBAL DOGFIGHT ARENA');
+        });
+        peer.on('connection', (conn) => {
+          hostConnections.set(conn.peer, conn);
+          knownPeerIds.add(conn.peer);
+          conn.on('data', (d) => handleIncomingNetData(d, conn.peer));
+          conn.on('close', () => {
+            hostConnections.delete(conn.peer);
+            removeRemoteJet(conn.peer);
+          });
+        });
+        peer.on('error', (err) => {
+          if (err.type === 'unavailable-id') {
+            initPeerJS(false);
+          } else {
+            updateNetBadge('NET RETRY...');
+          }
+        });
+      } else {
+        peer = new Peer();
+        peer.on('open', (id) => {
+          isHost = false;
+          myPeerId = id;
+          knownPeerIds.add(id);
+          hostConn = peer.connect(GLOBAL_HOST_ID);
+          hostConn.on('open', () => {
+            updateNetBadge('CLIENT (CONNECTED)');
+            showToast('JOINED GLOBAL DOGFIGHT ARENA');
+          });
+          hostConn.on('data', (d) => handleIncomingNetData(d, null));
+          hostConn.on('close', () => {
+            // Deterministic host election: lowest alphabetical peer ID claims host
+            const sorted = Array.from(knownPeerIds).filter((p) => p !== GLOBAL_HOST_ID).sort();
+            const shouldClaim = sorted.length === 0 || sorted[0] === myPeerId;
+            setTimeout(() => initPeerJS(shouldClaim), shouldClaim ? 400 : 1200);
+          });
+        });
+        peer.on('error', () => updateNetBadge('OFFLINE'));
+      }
+    }
+    initPeerJS(true);
+
+    // Component Hitboxes in Aircraft Local Space (immutable constants!)
     const COMPONENT_ZONES = [
-      { key: 'leftWing',    label: 'LEFT WING',       offset: new THREE.Vector3(-3.2, -0.08, 1.6),  radius: 0.55, safeSpeed: 16, color: 0xf4f7fa },
-      { key: 'rightWing',   label: 'RIGHT WING',      offset: new THREE.Vector3( 3.2, -0.08, 1.6),  radius: 0.55, safeSpeed: 16, color: 0xf4f7fa },
-      { key: 'leftEngine',  label: 'LEFT J85 ENGINE', offset: new THREE.Vector3(-0.78, -0.05, 2.2), radius: 0.45, safeSpeed: 18, color: 0x2b3036 },
-      { key: 'rightEngine', label: 'RIGHT J85 ENGINE',offset: new THREE.Vector3( 0.78, -0.05, 2.2), radius: 0.45, safeSpeed: 18, color: 0x2b3036 },
-      { key: 'tail',        label: 'TAIL STABILIZER', offset: new THREE.Vector3( 0.0,  1.45, 6.2),  radius: 0.65, safeSpeed: 18, color: 0xc8232c }
+      { key: 'leftWing',    label: 'LEFT WING',       offset: new THREE.Vector3(-3.2, -0.08, 1.6),  radius: 0.55, safeSpeed: 18, color: 0xf4f7fa },
+      { key: 'rightWing',   label: 'RIGHT WING',      offset: new THREE.Vector3( 3.2, -0.08, 1.6),  radius: 0.55, safeSpeed: 18, color: 0xf4f7fa },
+      { key: 'leftEngine',  label: 'LEFT J85 ENGINE', offset: new THREE.Vector3(-0.78, -0.05, 2.2), radius: 0.45, safeSpeed: 20, color: 0x2b3036 },
+      { key: 'rightEngine', label: 'RIGHT J85 ENGINE',offset: new THREE.Vector3( 0.78, -0.05, 2.2), radius: 0.45, safeSpeed: 20, color: 0x2b3036 },
+      { key: 'tail',        label: 'TAIL STABILIZER', offset: new THREE.Vector3( 0.0,  1.45, 6.2),  radius: 0.65, safeSpeed: 20, color: 0xc8232c }
     ];
 
-    // Pre-allocated scratch math objects to eliminate per-frame GC stalls & micro-stutters
+    // Extra hard-limit hull points (immutable constants to avoid mutation bug)
+    const HULL_CLAMP_POINTS = [
+      { offset: new THREE.Vector3(0, 0, -7.4), radius: 0.35 },
+      { offset: new THREE.Vector3(0, 0,  6.4), radius: 0.40 }
+    ];
+
     const _fwd = new THREE.Vector3();
     const _up = new THREE.Vector3();
     const _right = new THREE.Vector3();
@@ -2210,6 +2872,11 @@
 
     function updatePhysics(dt) {
       if (state.crashed) {
+        state.respawnTimer -= dt;
+        if (state.respawnTimer <= 0) {
+          resetAircraft(true);
+          showToast('RESPAWNED IN AIR');
+        }
         state.velocity.multiplyScalar(Math.max(0, 1 - dt * 1.8));
         state.position.addScaledVector(state.velocity, dt);
         const gFloor = getTerrainHeightAt(state.position.x, state.position.z) + 0.8;
@@ -2225,15 +2892,18 @@
         state.crashShake = Math.max(0, state.crashShake - dt * 1.5);
       }
 
-      // 1. Throttle Input (Shift = Up, Ctrl = Down)
+      // 1. Throttle Input
       if (keys['ShiftLeft'] || keys['ShiftRight']) {
         state.throttle = Math.min(1.0, state.throttle + dt * 0.42);
       }
       if (keys['ControlLeft'] || keys['ControlRight']) {
         state.throttle = Math.max(0.0, state.throttle - dt * 0.42);
       }
+      // Engine damage throttle cap (30% when damaged, 0% when destroyed)
+      const maxThrottleCap = state.hp.engine <= 0 ? 0.0 : (state.hp.engine <= 40 ? 0.30 : 1.0);
+      if (state.throttle > maxThrottleCap) state.throttle = maxThrottleCap;
 
-      // 2. Flight Control Inputs (Pitch, Roll, Yaw) with Smooth Stick Filtering & Heavy Wing Inertia
+      // 2. Flight Control Inputs
       let rawPitch = 0;
       let rawRoll = 0;
       let rawYaw = 0;
@@ -2251,7 +2921,6 @@
       state.smoothRoll  = THREE.MathUtils.lerp(state.smoothRoll,  rawRoll,  wingRollResponse);
       state.smoothYaw   = THREE.MathUtils.lerp(state.smoothYaw,   rawYaw,   stickResponse);
 
-      // Animate surviving control surfaces
       if (state.parts.tail) {
         talon.leftStabilator.rotation.x = state.smoothPitch * 0.28;
         talon.rightStabilator.rotation.x = state.smoothPitch * 0.28;
@@ -2260,13 +2929,12 @@
       if (state.parts.leftWing) talon.leftAileron.rotation.x = state.smoothRoll * 0.38;
       if (state.parts.rightWing) talon.rightAileron.rotation.x = -state.smoothRoll * 0.38;
 
-      // Animate landing gear retraction (only if gear is intact)
       const targetGear = (state.gearDown && state.parts.landingGear) ? 1.0 : 0.0;
       state.gearDeployRatio += (targetGear - state.gearDeployRatio) * Math.min(1, dt * 3.5);
       talon.gearGroup.visible = state.parts.landingGear && state.gearDeployRatio > 0.05;
       talon.gearGroup.scale.y = Math.max(0.01, state.gearDeployRatio);
 
-      // 3. Local Basis Vectors in World Space
+      // 3. Local Basis Vectors
       const forward = _fwd.set(0, 0, -1).applyQuaternion(state.quaternion).normalize();
       const up = _up.set(0, 1, 0).applyQuaternion(state.quaternion).normalize();
       const right = _right.set(1, 0, 0).applyQuaternion(state.quaternion).normalize();
@@ -2283,7 +2951,6 @@
       state.altitudeFeet = state.position.y * M_TO_FEET;
       state.vsiFpm = state.velocity.y * MPS_TO_FPM;
 
-      // Sonic Boom Trigger when breaking Mach 1.0 barrier!
       if (state.prevMach < 1.0 && state.mach >= 1.0) {
         state.sonicBoomTimer = 1.15;
         state.crashShake = Math.max(state.crashShake, 0.35);
@@ -2314,10 +2981,9 @@
       }
       state.aoaDeg = aoaRad * RAD2DEG;
 
-      // 4. Aerodynamic Forces Adjusted for Missing Components
+      // 4. Aerodynamic Forces
       const dynamicPressure = 0.5 * airDensity * speed * speed;
 
-      // Effective wing lift factor (body lift contributes 24%, each wing contributes 38%)
       const wingLiftFactor = 0.24
         + (state.parts.leftWing ? 0.38 : 0.0)
         + (state.parts.rightWing ? 0.38 : 0.0);
@@ -2352,20 +3018,18 @@
       const liftMagnitude = dynamicPressure * T38_SPEC.wingArea * cl;
       const liftForce = _liftForce.copy(liftDir).multiplyScalar(liftMagnitude);
 
-      // Ground-Effect Lift Cushion when skimming close to the runway or terrain (< 22m AGL)
       const aglForGroundEffect = Math.max(0, state.position.y - getTerrainHeightAt(state.position.x, state.position.z));
       if (aglForGroundEffect < 22.0 && speed > 35.0) {
         const geFactor = Math.pow(1.0 - aglForGroundEffect / 22.0, 2);
         liftForce.multiplyScalar(1.0 + geFactor * 0.22);
       }
 
-      // Drag includes aerodynamic penalty from sheared/broken structural mounts
       const cd0 = 0.021
-        + (!state.parts.leftWing ? 0.018 : 0)
-        + (!state.parts.rightWing ? 0.018 : 0)
-        + (!state.parts.leftEngine ? 0.012 : 0)
-        + (!state.parts.rightEngine ? 0.012 : 0)
-        + (!state.parts.tail ? 0.015 : 0);
+        + (!state.parts.leftWing ? 0.024 : 0)
+        + (!state.parts.rightWing ? 0.024 : 0)
+        + (!state.parts.leftEngine ? 0.016 : 0)
+        + (!state.parts.rightEngine ? 0.016 : 0)
+        + (!state.parts.tail ? 0.022 : 0);
 
       const inducedDrag = (cl * cl) / (Math.PI * 3.75 * 0.82);
       const gearDrag = state.gearDeployRatio * 0.032;
@@ -2380,9 +3044,10 @@
         dragForce.copy(state.velocity).normalize().multiplyScalar(-dragMagnitude);
       }
 
-      const sideForce = _sideForce.copy(right).multiplyScalar(-dynamicPressure * T38_SPEC.wingArea * 1.15 * betaRad);
+      // Reduced weathervane side-force if vertical tail is sheared off
+      const tailStabilityMult = state.parts.tail ? 1.0 : 0.22;
+      const sideForce = _sideForce.copy(right).multiplyScalar(-dynamicPressure * T38_SPEC.wingArea * 1.15 * tailStabilityMult * betaRad);
 
-      // Twin J85-GE-5A Independent Engine Thrust (Left & Right Engines evaluated separately)
       const altitudeThrustFactor = Math.pow(airDensity / 1.225, 0.72);
       let singleEngineMax = 0;
       if (state.throttle <= 0.8) {
@@ -2397,7 +3062,6 @@
       const totalThrust = leftThrust + rightThrust;
       const thrustForce = _thrustForce.copy(forward).multiplyScalar(totalThrust);
 
-      // Dynamic aircraft mass decreases as detached components fall away
       let currentMass = T38_SPEC.mass;
       if (!state.parts.leftWing) currentMass -= 340;
       if (!state.parts.rightWing) currentMass -= 340;
@@ -2422,7 +3086,6 @@
       const aeroAccelUp = (liftForce.dot(up) + thrustForce.dot(up)) / currentMass;
       state.gForce = THREE.MathUtils.lerp(state.gForce, aeroAccelUp / GRAVITY, Math.min(1, dt * 10));
 
-      // Structural Over-G & Overspeed Breakup Checks
       if (!state.onGround && Math.abs(state.gForce) > 10.5) {
         triggerCrash(`STRUCTURAL OVER-G (${state.gForce.toFixed(1)}G)`);
         return;
@@ -2432,45 +3095,71 @@
         return;
       }
 
-      // 5. Rotational Dynamics with Localized Functional Loss & Asymmetric Torques
-      const controlAuthority = Math.min(1.0, speed / 72);
+      // 5. Speed-Scheduled Rotational Dynamics & Realistic Broken-Part Torques
+      const lowSpeedAuth = Math.min(1.0, speed / 72);
+      // Slight control stiffening above Mach 0.85 for crisp supersonic handling
+      const highSpeedStiff = 1.0 / (1.0 + Math.max(0, state.mach - 0.85) * 0.55);
+      const controlAuthority = lowSpeedAuth * highSpeedStiff;
 
-      // Tail damage severely degrades pitch & rudder authority (residual body-flap trim ~15%)
-      const tailPitchMult = state.parts.tail ? 1.0 : 0.14;
-      const tailYawMult   = state.parts.tail ? 1.0 : 0.12;
+      const tailPitchMult = state.parts.tail ? 1.0 : 0.16;
+      const tailYawMult   = state.parts.tail ? 1.0 : 0.14;
 
-      // Missing wing halves roll authority & generates violent asymmetric lift roll torque toward broken wing!
       const rollAuthorityMult = 0.15
-        + (state.parts.leftWing ? 0.425 : 0)
-        + (state.parts.rightWing ? 0.425 : 0);
+        + (state.parts.leftWing ? 0.425 : 0.0)
+        + (state.parts.rightWing ? 0.425 : 0.0);
 
-      // Positive roll (+Z) banks LEFT; Negative roll (-Z) banks RIGHT
+      // Asymmetric lift roll torque toward missing wing
       let asymmetricWingRollTorque = 0;
       if (!state.parts.leftWing && state.parts.rightWing) {
-        asymmetricWingRollTorque = +1.35 * controlAuthority; // Heavy bank left toward missing left wing
+        asymmetricWingRollTorque = +1.45 * lowSpeedAuth;
       } else if (!state.parts.rightWing && state.parts.leftWing) {
-        asymmetricWingRollTorque = -1.35 * controlAuthority; // Heavy bank right toward missing right wing
+        asymmetricWingRollTorque = -1.45 * lowSpeedAuth;
       }
+
+      // Asymmetric parasitic drag yaw torque from missing wing or engine nacelle
+      let asymmetricDragYaw = 0;
+      if (!state.parts.leftWing && state.parts.rightWing) asymmetricDragYaw += 0.34 * lowSpeedAuth;
+      if (!state.parts.rightWing && state.parts.leftWing) asymmetricDragYaw -= 0.34 * lowSpeedAuth;
+      if (!state.parts.leftEngine && state.parts.rightEngine) asymmetricDragYaw += 0.18 * lowSpeedAuth;
+      if (!state.parts.rightEngine && state.parts.leftEngine) asymmetricDragYaw -= 0.18 * lowSpeedAuth;
 
       // Asymmetric thrust yaw pull when one engine is destroyed (+Y is yaw left, -Y is yaw right)
       const thrustDiffRatio = (rightThrust - leftThrust) / (T38_SPEC.maxAbThrust * 0.5);
-      const asymmetricEngineYaw = thrustDiffRatio * 0.48;
+      const asymmetricEngineYaw = thrustDiffRatio * 0.52;
 
-      const targetPitchRate = state.smoothPitch * 1.15 * controlAuthority * tailPitchMult;
-      const targetRollRate  = state.smoothRoll  * 1.48 * controlAuthority * rollAuthorityMult + asymmetricWingRollTorque;
-      const targetYawRate   = state.smoothYaw   * 0.56 * controlAuthority * tailYawMult + asymmetricEngineYaw;
+      // Nosewheel steering on runway/ground using Q/E or A/D at taxi/takeoff speeds
+      let groundSteerYaw = 0;
+      if (state.onGround && state.parts.landingGear && state.gearDown && speed > 1.5) {
+        const steerInput = state.smoothYaw !== 0 ? state.smoothYaw : state.smoothRoll * 0.65;
+        groundSteerYaw = steerInput * Math.min(1.0, speed / 18) * (1.0 - Math.min(0.65, speed / 120)) * 0.95;
+      }
 
-      const autoCoordYaw = -state.smoothRoll * 0.12 * controlAuthority * tailYawMult;
-      // Damp pitch rate toward zero when stick is neutral instead of tucking nose down on positive AoA
-      const pitchRateDamping = rawPitch === 0 ? -state.angularVelocity.x * 0.65 : 0.0;
+      const targetPitchRate = state.smoothPitch * 1.18 * controlAuthority * tailPitchMult;
+      const targetRollRate  = state.smoothRoll  * 1.52 * controlAuthority * rollAuthorityMult + asymmetricWingRollTorque;
+      const targetYawRate   = (state.onGround ? groundSteerYaw : (state.smoothYaw * 0.58 * controlAuthority * tailYawMult))
+                            + asymmetricEngineYaw + asymmetricDragYaw;
+
+      const autoCoordYaw = state.onGround ? 0 : (-state.smoothRoll * 0.14 * controlAuthority * tailYawMult);
+      const pitchRateDamping = rawPitch === 0 ? -state.angularVelocity.x * (state.parts.tail ? 0.72 : 0.18) : 0.0;
       const stallNoseDrop = state.isStalling ? -0.62 : 0.0;
-      const naturalYawRestoring = -betaRad * 1.95 * controlAuthority * tailYawMult;
+      const tailWobble = (!state.parts.tail && !state.onGround && speed > 30) ? Math.sin(performance.now() * 0.008) * 0.28 : 0.0;
+      const naturalYawRestoring = -betaRad * 2.1 * lowSpeedAuth * tailYawMult;
 
-      const damp = Math.min(1, dt * 6.0);
-      const wingRollDamp = Math.min(1, dt * 3.1);
+      const damp = Math.min(1, dt * 6.5);
+      const wingRollDamp = Math.min(1, dt * 3.4);
       state.angularVelocity.x = THREE.MathUtils.lerp(
         state.angularVelocity.x,
-        targetPitchRate + pitchRateDamping + stallNoseDrop,
+        targetPitchRate + pitchRateDamping + stallNoseDrop + tailWobble * 0.35,
+        damp
+      );
+      state.angularVelocity.z = THREE.MathUtils.lerp(
+        state.angularVelocity.z,
+        targetRollRate + tailWobble * 0.25,
+        wingRollDamp
+      );
+      state.angularVelocity.y = THREE.MathUtils.lerp(
+        state.angularVelocity.y,
+        targetYawRate + autoCoordYaw + naturalYawRestoring + tailWobble,
         damp
       );
       state.angularVelocity.z = THREE.MathUtils.lerp(
@@ -2493,9 +3182,13 @@
       _deltaRot.setFromEuler(_tmpEuler);
       state.quaternion.multiply(_deltaRot).normalize();
 
-      // 6. Component-Based Ground, Water, Runway & Mountain Collision Handling
-      // Step 6A: Check individual wing, engine, and tail hitbox zones against terrain
-      // and enforce strict upward penetration push-out so no part can clip through the ground.
+      // 6. Exact Triangle-Matched Ground, Runway & Mountain Collision Handling
+      const groundHeight = getTerrainHeightAt(state.position.x, state.position.z);
+      const surfaceNormal = getTerrainNormalAt(state.position.x, state.position.z, _tmpVec2);
+      const onRunway = isOnRunwayAt(state.position.x, state.position.z);
+      const isSteepTerrain = surfaceNormal.y < 0.86; // Steep mountain slope
+
+      // Step 6A: Check individual wing, engine, tail & hull points with non-mutating offsets
       let maxPartPenetration = 0;
       for (let i = 0; i < COMPONENT_ZONES.length; i++) {
         const zone = COMPONENT_ZONES[i];
@@ -2505,82 +3198,98 @@
         const penetration = (zoneGroundY + zone.radius) - worldPt.y;
         if (penetration > 0) {
           if (penetration > maxPartPenetration) maxPartPenetration = penetration;
-          if (speed > zone.safeSpeed) {
+          const impactSpeed = Math.abs(state.velocity.dot(surfaceNormal));
+          if (impactSpeed > zone.safeSpeed || (isSteepTerrain && speed > 45)) {
             breakAircraftPart(zone.key, zone.label, zone.offset, zone.color);
           }
         }
       }
 
-      // Extra hard-limit hull points (nose tip, tail cone, and outer wingtips) so nothing ever sinks under terrain
-      const HULL_CLAMP_POINTS = [
-        { offset: _tmpVec2.set(0, 0, -7.4), radius: 0.25 },
-        { offset: _tmpVec.set(0, 0, 6.4), radius: 0.35 }
-      ];
       for (let i = 0; i < HULL_CLAMP_POINTS.length; i++) {
         const hp = HULL_CLAMP_POINTS[i];
-        const worldPt = hp.offset.applyQuaternion(state.quaternion).add(state.position);
+        const worldPt = _tmpVec.copy(hp.offset).applyQuaternion(state.quaternion).add(state.position);
         const ptGroundY = getTerrainHeightAt(worldPt.x, worldPt.z);
         const pen = (ptGroundY + hp.radius) - worldPt.y;
         if (pen > maxPartPenetration) maxPartPenetration = pen;
       }
 
-      if (maxPartPenetration > 0) {
-        state.position.y += maxPartPenetration;
-        if (state.velocity.y < 0) state.velocity.y = 0;
-      }
-
-      // Step 6B: Evaluate Main Nose / Cockpit / Fuselage Core & Landing Gear Contact
-      const groundHeight = getTerrainHeightAt(state.position.x, state.position.z);
+      // Step 6B: Core Fuselage & Landing Gear Contact
       const gearIntactAndDown = state.parts.landingGear && state.gearDown;
       const baseClearance = gearIntactAndDown ? T38_SPEC.gearHeight : T38_SPEC.fuselageHeight;
       _tmpEuler.setFromQuaternion(state.quaternion, 'YXZ');
-      // Account for pitch rotation raising the fuselage CG relative to the main landing gear pivot during takeoff rotation
       const pitchRotationLift = (gearIntactAndDown && _tmpEuler.x > 0) ? Math.sin(_tmpEuler.x) * 2.15 : 0;
       const minAllowedY = groundHeight + baseClearance + pitchRotationLift;
 
-      if (state.position.y <= minAllowedY || maxPartPenetration > 0) {
-        // Safe Touchdown Smoke & Sparks (or belly-landing sparks if gear is lost/up!)
-        if ((!state.onGround && speed > 22) || (!gearIntactAndDown && speed > 15)) {
-          spawnTouchdownSmoke(_tmpVec.set(state.position.x, groundHeight + 0.25, state.position.z));
+      const corePenetration = minAllowedY - state.position.y;
+      const totalPenetration = Math.max(corePenetration, maxPartPenetration);
+
+      if (totalPenetration > 0) {
+        const normalImpactSpeed = -state.velocity.dot(surfaceNormal);
+
+        // Fatal high-speed mountain impact
+        if (!onRunway && isSteepTerrain && normalImpactSpeed > 32) {
+          state.position.addScaledVector(surfaceNormal, totalPenetration);
+          triggerCrash('TERRAIN IMPACT — CFIT');
+          return;
         }
 
-        state.position.y = minAllowedY;
-        state.onGround = true;
-
-        if (state.velocity.y < 0) {
-          state.velocity.y = 0;
+        // Fatal hard vertical drop
+        if (!state.onGround && normalImpactSpeed > 42) {
+          state.position.y += totalPenetration;
+          triggerCrash(`HARD IMPACT (${Math.round(normalImpactSpeed * 1.94)} KTS SINK)`);
+          return;
         }
 
-        // Level roll & prevent nose-over or tail-strike while grounded
-        _tmpEuler.z = THREE.MathUtils.lerp(_tmpEuler.z, 0, Math.min(1, dt * 12));
-        if (_tmpEuler.x < -0.02) _tmpEuler.x = -0.02;
-        if (_tmpEuler.x > 0.24) _tmpEuler.x = 0.24;
-        state.quaternion.setFromEuler(_tmpEuler);
-
-        // When rotating on takeoff at speed, align ground velocity vector along pitch attitude so wheels lift cleanly off the runway
-        if (_tmpEuler.x > 0.02 && speed > 45) {
-          const climbVelY = Math.sin(_tmpEuler.x) * speed;
-          if (state.velocity.y < climbVelY) {
-            state.velocity.y = climbVelY;
+        // Cleanly separate along terrain Y & surface normal (no sinking, no vibrating)
+        if (isSteepTerrain) {
+          state.position.addScaledVector(surfaceNormal, totalPenetration * 0.5);
+          if (state.position.y < minAllowedY) state.position.y = minAllowedY;
+          if (normalImpactSpeed > 0) {
+            state.velocity.addScaledVector(surfaceNormal, normalImpactSpeed * 1.08);
           }
-        }
+          spawnTouchdownSmoke(_tmpVec.set(state.position.x, groundHeight + 0.3, state.position.z));
+          state.onGround = false;
+        } else {
+          if ((!state.onGround && speed > 22) || (!gearIntactAndDown && speed > 15)) {
+            spawnTouchdownSmoke(_tmpVec.set(state.position.x, groundHeight + 0.25, state.position.z));
+          }
 
-        // Rolling resistance vs. high-friction belly-slide scraping when gear is lost/up
-        const frictionCoeff = !gearIntactAndDown ? 0.52 : (state.brakesActive ? 0.65 : 0.022);
-        const decel = frictionCoeff * GRAVITY * dt;
-        const horizSpeed = Math.hypot(state.velocity.x, state.velocity.z);
-        if (horizSpeed <= decel && (state.throttle < 0.05 || !gearIntactAndDown)) {
-          state.velocity.set(0, 0, 0);
-        } else if (horizSpeed > 0.001) {
-          const scale = Math.max(0, horizSpeed - decel) / horizSpeed;
-          state.velocity.x *= scale;
-          state.velocity.z *= scale;
+          state.position.y += totalPenetration;
+          state.onGround = true;
+
+          if (state.velocity.y < 0) state.velocity.y = 0;
+
+          // Smoothly level roll & prevent nose-over while grounded
+          _tmpEuler.z = THREE.MathUtils.lerp(_tmpEuler.z, 0, Math.min(1, dt * 12));
+          if (_tmpEuler.x < -0.02) _tmpEuler.x = -0.02;
+          if (_tmpEuler.x > 0.24) _tmpEuler.x = 0.24;
+          state.quaternion.setFromEuler(_tmpEuler);
+
+          // Takeoff rotation liftoff
+          if (_tmpEuler.x > 0.02 && speed > 45) {
+            const climbVelY = Math.sin(_tmpEuler.x) * speed;
+            if (state.velocity.y < climbVelY) {
+              state.velocity.y = climbVelY;
+            }
+          }
+
+          // Rolling resistance vs. belly-slide scraping
+          const frictionCoeff = !gearIntactAndDown ? 0.52 : (state.brakesActive ? 0.65 : (onRunway ? 0.022 : 0.075));
+          const decel = frictionCoeff * GRAVITY * dt;
+          const horizSpeed = Math.hypot(state.velocity.x, state.velocity.z);
+          if (horizSpeed <= decel && (state.throttle < 0.05 || !gearIntactAndDown)) {
+            state.velocity.set(0, 0, 0);
+          } else if (horizSpeed > 0.001) {
+            const scale = Math.max(0, horizSpeed - decel) / horizSpeed;
+            state.velocity.x *= scale;
+            state.velocity.z *= scale;
+          }
         }
       } else {
         state.onGround = false;
       }
 
-      // Compute Euler Angles for HUD Pitch Ladder & Heading Compass
+      // Compute Euler Angles for HUD
       _tmpEuler.setFromQuaternion(state.quaternion, 'YXZ');
       state.pitchDeg = _tmpEuler.x * RAD2DEG;
       state.rollDeg = _tmpEuler.z * RAD2DEG;
@@ -2598,7 +3307,37 @@
     function updateVisuals(dt, elapsedTime) {
       updateFxParticles(dt);
 
-      // Dynamic Low-Altitude Dust / Wake Plumes when skimming fast above terrain
+      // Persistent in-flight damage smoke & sparks from sheared/broken components
+      if (!state.crashed) {
+        const damagedZones = [
+          { ok: state.parts.leftWing,    offset: _tmpVec.set(-1.1, 0.0, 1.4), color: 0x26292e },
+          { ok: state.parts.rightWing,   offset: _tmpVec.set( 1.1, 0.0, 1.4), color: 0x26292e },
+          { ok: state.parts.leftEngine,  offset: _tmpVec.set(-0.75, -0.05, 3.2), color: 0x1c1e22 },
+          { ok: state.parts.rightEngine, offset: _tmpVec.set( 0.75, -0.05, 3.2), color: 0x1c1e22 },
+          { ok: state.parts.tail,        offset: _tmpVec.set( 0.0,  0.4,  5.8), color: 0x2a2d33 }
+        ];
+        for (let i = 0; i < damagedZones.length; i++) {
+          if (damagedZones[i].ok) continue;
+          if (Math.random() < 0.42) {
+            const worldPos = damagedZones[i].offset.clone().applyQuaternion(state.quaternion).add(state.position);
+            _pVel.copy(state.velocity).multiplyScalar(0.15);
+            _pVel.x += (Math.random() - 0.5) * 4;
+            _pVel.y += 1.2 + Math.random() * 2.5;
+            _pVel.z += (Math.random() - 0.5) * 4;
+            const isSpark = Math.random() < 0.18;
+            spawnParticle(
+              worldPos,
+              _pVel,
+              isSpark ? 0xff9922 : damagedZones[i].color,
+              isSpark ? 0.25 : 0.75,
+              isSpark ? 0.08 : 4.6,
+              isSpark ? 0.28 : 1.15,
+              false
+            );
+          }
+        }
+      }
+
       const jetAgl = state.position.y - getTerrainHeightAt(state.position.x, state.position.z);
       if (!state.crashed && jetAgl < 24.0 && state.airspeedMps > 48.0) {
         if (Math.random() < 0.72) {
@@ -2618,16 +3357,13 @@
         }
       }
 
-      // Sync 3D Talon mesh transform
       talon.mesh.position.copy(state.position);
       talon.mesh.quaternion.copy(state.quaternion);
 
-      // Blinking Anti-Collision Strobe Beacon
       const strobePulse = Math.pow(Math.max(0, Math.sin(elapsedTime * 7.5)), 16);
       talon.strobeHalo.material.opacity = strobePulse * 0.85;
       talon.strobeHalo.scale.setScalar(0.8 + strobePulse * 0.9);
 
-      // Keep directional shadow frustum centered around the jet
       sunLight.position.set(
         state.position.x + 120,
         state.position.y + 220,
@@ -2636,13 +3372,10 @@
       sunLight.target.position.copy(state.position);
       sunLight.target.updateMatrixWorld();
 
-      // Keep sky dome, starfield & sun disc centered on camera and update daytime->space shader
       skyDome.position.copy(camera.position);
       skyDome.material.uniforms.uAltitude.value = Math.max(0, state.position.y);
       starfield.position.copy(camera.position);
-      // Stars fade in right after climbing above the 8,000 ft (2,438 m) cloud layer
       starfield.material.opacity = THREE.MathUtils.clamp((state.position.y - 2450) / 1600, 0, 0.95);
-      // Reduce atmospheric fog above the cloud layer so the blue Earth curvature & stars look razor sharp
       scene.fog.density = THREE.MathUtils.lerp(
         0.000048,
         0.000008,
@@ -2654,7 +3387,6 @@
         camera.position.z - 13500
       );
 
-      // Update Twin Electric-Blue Afterburner Plumes (Per-Engine Damage Aware!)
       const isAB = !state.crashed && state.throttle > 0.80;
       const abIntensity = isAB ? (state.throttle - 0.80) / 0.20 : 0.0;
 
@@ -2676,7 +3408,6 @@
           p.outerCone.material.opacity = 0.48 + abIntensity * 0.34 * flicker;
           p.innerCone.material.opacity = 0.78 + abIntensity * 0.22;
 
-          // Animate Mach shock diamonds
           for (let d = 0; d < p.shockDiamonds.length; d++) {
             const diamond = p.shockDiamonds[d];
             diamond.rotation.z = elapsedTime * 14 + d;
@@ -2685,7 +3416,6 @@
         }
       }
 
-      // Supersonic Vapor Cone around Mach 0.96 - 1.05
       const machDist = Math.abs(state.mach - 1.0);
       if (machDist < 0.055 && state.altitudeFeet < 28000) {
         talon.vaporCone.visible = true;
@@ -2697,7 +3427,6 @@
         talon.vaporCone.visible = false;
       }
 
-      // Wingtip High-G / High-AoA Condensation Trails (Disabled if wing is detached)
       const vortexIntensity = THREE.MathUtils.clamp((Math.abs(state.gForce) - 2.2) / 3.0, 0, 1);
       for (let w = 0; w < 2; w++) {
         const trail = wingTrails[w];
@@ -2709,7 +3438,6 @@
         const tipWorld = _tmpVec.copy(_wingLocalOffsets[w]).applyQuaternion(state.quaternion).add(state.position);
         const posArr = trail.positions;
 
-        // Shift trail history backward
         for (let k = MAX_TRAIL_POINTS - 1; k > 0; k--) {
           posArr[k * 3]     = posArr[(k - 1) * 3];
           posArr[k * 3 + 1] = posArr[(k - 1) * 3 + 1];
@@ -2725,7 +3453,6 @@
         trail.line.material.opacity = state.onGround ? 0 : vortexIntensity * 0.55;
       }
 
-      // Procedural Jet Engine & Afterburner Audio Modulation (scales with surviving engines)
       if (jetAudio.enabled && jetAudio.ctx) {
         const nowAudio = jetAudio.ctx.currentTime;
         const activeEngineRatio = (state.parts.leftEngine ? 0.5 : 0) + (state.parts.rightEngine ? 0.5 : 0);
@@ -2744,12 +3471,10 @@
         }
       }
 
-      // Camera Controller (zero per-frame vector allocations)
       const forward = _fwd.set(0, 0, -1).applyQuaternion(state.quaternion);
       const up = _up.set(0, 1, 0).applyQuaternion(state.quaternion);
 
       if (state.crashed) {
-        // Dramatic pullback explosion camera with shockwave shake
         const crashCamPos = _tmpVec.copy(state.position).add(_tmpVec2.set(18, 9, 22));
         if (state.crashShake > 0) {
           crashCamPos.x += (Math.random() - 0.5) * 2.4 * state.crashShake;
@@ -2770,14 +3495,13 @@
           .addScaledVector(forward, -16.5)
           .addScaledVector(up, 3.8);
 
-        const camGround = getTerrainHeightAt(desiredPos.x, desiredPos.z) + 1.2;
+        const camGround = getTerrainHeightAt(desiredPos.x, desiredPos.z) + 1.5;
         if (desiredPos.y < camGround) desiredPos.y = camGround;
 
         const desiredLook = _tmpVec2.copy(state.position)
           .addScaledVector(forward, 18)
           .addScaledVector(up, 1.2);
 
-        // Smooth frame-rate-independent damping without midair jitter/shaking
         const posLerp = 1.0 - Math.exp(-16 * dt);
         const lookLerp = 1.0 - Math.exp(-20 * dt);
         if (smoothCamPos.lengthSq() === 0) {
@@ -2792,7 +3516,6 @@
         camera.up.lerp(up, 1.0 - Math.exp(-10 * dt));
         camera.lookAt(smoothCamLook);
       } else if (state.cameraMode === 1) {
-        // Mode 1: Forward Cockpit Pilot Eye Position
         camera.fov = THREE.MathUtils.lerp(camera.fov, 66, Math.min(1, dt * 8));
         camera.updateProjectionMatrix();
 
@@ -2805,7 +3528,6 @@
         camera.up.copy(up);
         camera.lookAt(lookAhead);
       } else {
-        // Mode 2: Free-Look Orbit Camera
         camera.fov = THREE.MathUtils.lerp(camera.fov, 60, Math.min(1, dt * 8));
         camera.updateProjectionMatrix();
 
@@ -2815,6 +3537,8 @@
           Math.cos(state.orbitYaw) * Math.cos(state.orbitPitch) * state.orbitDistance
         );
         camera.position.copy(state.position).add(offset);
+        const orbitMinY = getTerrainHeightAt(camera.position.x, camera.position.z) + 1.5;
+        if (camera.position.y < orbitMinY) camera.position.y = orbitMinY;
         camera.up.set(0, 1, 0);
         camera.lookAt(state.position);
       }
@@ -2829,7 +3553,6 @@
     const PX_PER_HDG_DEG = 4.2;
 
     function initHudTapes() {
-      // 1. Pitch Ladder (-90° to +90° in 5° increments)
       const ladder = document.getElementById('pitch-ladder');
       const centerPx = 800;
       for (let deg = -90; deg <= 90; deg += 5) {
@@ -2851,7 +3574,6 @@
         ladder.appendChild(rung);
       }
 
-      // 2. Airspeed Tape (0 to 900 KIAS in 20 kt increments)
       const spdStrip = document.getElementById('airspeed-strip');
       for (let kts = 0; kts <= 900; kts += 20) {
         const tick = document.createElement('div');
@@ -2861,7 +3583,6 @@
         spdStrip.appendChild(tick);
       }
 
-      // 3. Altitude Tape (0 to 50,000 FT in 500 ft increments)
       const altStrip = document.getElementById('altitude-strip');
       for (let ft = 0; ft <= 50000; ft += 500) {
         const tick = document.createElement('div');
@@ -2871,7 +3592,6 @@
         altStrip.appendChild(tick);
       }
 
-      // 4. Heading Compass Strip (-30° to 390° for seamless wrap)
       const hdgStrip = document.getElementById('compass-strip');
       const cardinals = { 0: 'N', 90: 'E', 180: 'S', 270: 'W', 360: 'N' };
       for (let deg = -30; deg <= 390; deg += 10) {
@@ -2938,7 +3658,6 @@
       hudEls.navBaseName.textContent = nearestBase.name.split(' ')[0];
       hudEls.navBaseBrg.textContent = `${Math.round(brg).toString().padStart(3, '0')}° / ${distNm.toFixed(1)}NM`;
 
-      // Runway 36 ILS Localizer lateral deviation check
       const xOffset = state.position.x - nearestBase.x;
       if (Math.abs(xOffset) < 60) {
         hudEls.navIlsLoc.textContent = 'CENTER';
@@ -2951,7 +3670,6 @@
         hudEls.navIlsLoc.className = 'dmg-warn';
       }
 
-      // Draw Tactical Heading-Up Radar Minimap
       const w = hudEls.radarCanvas.width;
       const h = hudEls.radarCanvas.height;
       const cx = w / 2;
@@ -2960,7 +3678,6 @@
 
       radarCtx.clearRect(0, 0, w, h);
 
-      // Range rings & crosshairs
       radarCtx.strokeStyle = 'rgba(0, 255, 65, 0.25)';
       radarCtx.lineWidth = 1;
       for (const r of [24, 48, 70]) {
@@ -2975,7 +3692,6 @@
       radarCtx.lineTo(w, cy);
       radarCtx.stroke();
 
-      // Plot all airbases rotated relative to jet heading
       const hdgRad = state.headingDeg * DEG2RAD;
       const cosH = Math.cos(hdgRad);
       const sinH = Math.sin(hdgRad);
@@ -2998,7 +3714,6 @@
         radarCtx.fillText(b.name.slice(0, 3), px + 6, py + 3);
       }
 
-      // Own-ship center marker
       radarCtx.strokeStyle = '#ffffff';
       radarCtx.lineWidth = 1.6;
       radarCtx.beginPath();
@@ -3007,19 +3722,91 @@
       radarCtx.moveTo(cx - 5, cy + 2);
       radarCtx.lineTo(cx + 5, cy + 2);
       radarCtx.stroke();
+
+      // Plot nearby enemy T-38s on radar
+      for (const [, rp] of remotePlayers) {
+        if (rp.crashed) continue;
+        const dx = rp.pos.x - state.position.x;
+        const dz = rp.pos.z - state.position.z;
+        const relRight = dx * cosH + dz * sinH;
+        const relFwd = -dx * sinH + dz * cosH;
+        const px = cx + (relRight / rangeM) * 68;
+        const py = cy - (relFwd / rangeM) * 68;
+        if (Math.hypot(px - cx, py - cy) > 68) continue;
+        radarCtx.fillStyle = '#ff2a2a';
+        radarCtx.beginPath();
+        radarCtx.arc(px, py, 3.2, 0, Math.PI * 2);
+        radarCtx.fill();
+      }
+
+      // Plot incoming missiles on radar
+      for (let i = 0; i < activeMissiles.length; i++) {
+        const m = activeMissiles[i];
+        const dx = m.pos.x - state.position.x;
+        const dz = m.pos.z - state.position.z;
+        const relRight = dx * cosH + dz * sinH;
+        const relFwd = -dx * sinH + dz * cosH;
+        const px = cx + (relRight / rangeM) * 68;
+        const py = cy - (relFwd / rangeM) * 68;
+        if (Math.hypot(px - cx, py - cy) > 68) continue;
+        radarCtx.fillStyle = '#ffaa00';
+        radarCtx.fillRect(px - 2, py - 2, 4, 4);
+      }
+    }
+
+    function updateDamageSilhouette() {
+      const colorForHp = (hp) => hp <= 0 ? 'rgba(255,42,42,0.18)' : hp <= 55 ? 'rgba(255,170,0,0.65)' : 'rgba(0,255,65,0.45)';
+      const strokeForHp = (hp) => hp <= 0 ? '#ff2a2a' : hp <= 55 ? '#ffaa00' : '#00ff41';
+      const map = [
+        ['sil-left-wing', state.hp.leftWing],
+        ['sil-right-wing', state.hp.rightWing],
+        ['sil-tail', state.hp.tail],
+        ['sil-engine', state.hp.engine],
+        ['sil-fuselage', state.hp.fuselage]
+      ];
+      for (const [id, hp] of map) {
+        const el = document.getElementById(id);
+        if (!el) continue;
+        el.style.fill = colorForHp(hp);
+        el.style.stroke = strokeForHp(hp);
+        el.style.opacity = hp <= 0 ? '0.35' : '1.0';
+      }
+      const fusEl = document.getElementById('dmg-fuselage');
+      if (fusEl) {
+        fusEl.textContent = `${Math.round(state.hp.fuselage)}%`;
+        fusEl.className = state.hp.fuselage <= 0 ? 'dmg-lost' : state.hp.fuselage <= 55 ? 'dmg-warn' : 'dmg-ok';
+      }
+      const engEl = document.getElementById('dmg-engines');
+      if (engEl) {
+        engEl.textContent = `${Math.round(state.hp.engine)}%`;
+        engEl.className = state.hp.engine <= 0 ? 'dmg-lost' : state.hp.engine <= 40 ? 'dmg-warn' : 'dmg-ok';
+      }
+    }
+
+    function updateScoreboard() {
+      const rowsEl = document.getElementById('mp-score-rows');
+      const countEl = document.getElementById('mp-count');
+      if (!rowsEl || !countEl) return;
+      const entries = [{ id: myPeerId || 'self', name: state.callsign + ' (YOU)', k: state.kills, d: state.deaths, self: true }];
+      for (const [id, rp] of remotePlayers) {
+        entries.push({ id, name: rp.callsign, k: rp.kills, d: rp.deaths, self: false });
+      }
+      // Deterministic sort: highest kills, fewest deaths, then Peer ID so every player sees the exact same order
+      entries.sort((a, b) => (b.k - a.k) || (a.d - b.d) || a.id.localeCompare(b.id));
+      countEl.textContent = `${entries.length} ONLINE`;
+      rowsEl.innerHTML = entries.map((e) =>
+        `<div class="mp-row ${e.self ? 'self' : 'enemy'}"><span>${e.name}</span><span>${e.k}/${e.d}</span></div>`
+      ).join('');
     }
 
     function updateHud() {
-      // Pitch Ladder Roll & Pitch Translation
       const pitchOffsetPx = state.pitchDeg * PX_PER_PITCH_DEG;
       hudEls.pitchLadder.style.transform =
         `rotate(${state.rollDeg.toFixed(2)}deg) translateY(${pitchOffsetPx.toFixed(1)}px)`;
 
-      // Flight Path Marker (Velocity Vector) displaced by AoA
       const vvOffsetY = THREE.MathUtils.clamp(state.aoaDeg * PX_PER_PITCH_DEG, -140, 140);
       hudEls.velocityVector.style.transform = `translateY(${vvOffsetY.toFixed(1)}px)`;
 
-      // Airspeed Tape & Readout
       const knotsClamped = Math.max(0, Math.min(900, state.knots));
       const halfTapeH = hudEls.airspeedStrip.parentElement.clientHeight / 2;
       hudEls.airspeedStrip.style.transform =
@@ -3027,7 +3814,6 @@
       hudEls.airspeedReadout.textContent = Math.round(state.knots).toString().padStart(3, '0');
       hudEls.machReadout.textContent = state.mach.toFixed(2);
 
-      // Altitude Tape & Readout
       const altClamped = Math.max(0, Math.min(50000, state.altitudeFeet));
       const halfAltH = hudEls.altitudeStrip.parentElement.clientHeight / 2;
       hudEls.altitudeStrip.style.transform =
@@ -3038,14 +3824,12 @@
       const vsiSign = vsiRounded >= 0 ? '+' : '-';
       hudEls.vsiReadout.textContent = `${vsiSign}${Math.abs(vsiRounded).toString().padStart(4, '0')}`;
 
-      // Heading Compass Strip
       const compassHalfW = hudEls.compassStrip.parentElement.clientWidth / 2;
       hudEls.compassStrip.style.transform =
         `translateX(${(compassHalfW - state.headingDeg * PX_PER_HDG_DEG).toFixed(1)}px)`;
       const hdgInt = Math.round(state.headingDeg) === 0 ? 360 : Math.round(state.headingDeg);
       hudEls.headingReadout.textContent = `HDG ${hdgInt.toString().padStart(3, '0')}°`;
 
-      // Bottom Engine & Status Panel
       const thrPercent = Math.round(state.throttle * 100);
       hudEls.throttleBarFill.style.width = `${thrPercent}%`;
       hudEls.throttlePct.textContent = `${thrPercent}%`;
@@ -3072,7 +3856,6 @@
       hudEls.brakeStatus.textContent = state.brakesActive ? 'BRK ON' : 'BRK OFF';
       hudEls.brakeStatus.classList.toggle('warn', state.brakesActive);
 
-      // Update Component Structural Status Readout
       const lw = state.parts.leftWing ? 'OK' : 'LOST';
       const rw = state.parts.rightWing ? 'OK' : 'LOST';
       hudEls.dmgWings.textContent = `${lw} / ${rw}`;
@@ -3091,10 +3874,9 @@
       hudEls.dmgGear.textContent = state.parts.landingGear ? 'OK' : 'LOST';
       hudEls.dmgGear.className = state.parts.landingGear ? 'dmg-ok' : 'dmg-lost';
 
-      // Tactical Airbase Minimap & ILS Localizer
+      updateDamageSilhouette();
+      updateScoreboard();
       updateNavRadar();
-
-      // Stall Warning Banner
       hudEls.warningBanner.style.display = state.isStalling ? 'block' : 'none';
     }
 
@@ -3117,6 +3899,32 @@
       const elapsedTime = now * 0.001;
 
       updatePhysics(dt);
+      updateWeaponsAndLock(dt);
+
+      // Sync multiplayer state at ~25Hz
+      netSyncAccum += dt;
+      if (netSyncAccum >= 0.04 && myPeerId) {
+        netSyncAccum = 0;
+        sendNetEvent({
+          type: 'state',
+          id: myPeerId,
+          callsign: state.callsign,
+          pos: state.position.toArray(),
+          quat: state.quaternion.toArray(),
+          vel: state.velocity.toArray(),
+          parts: state.parts,
+          kills: state.kills,
+          deaths: state.deaths,
+          crashed: state.crashed
+        });
+      }
+
+      // Host broadcasts authoritative room roster every 0.75s for 100% consistent leaderboards
+      rosterBroadcastAccum += dt;
+      if (isHost && rosterBroadcastAccum >= 0.75) {
+        rosterBroadcastAccum = 0;
+        broadcastRoster();
+      }
       updateVisuals(dt, elapsedTime);
       updateHud();
 
@@ -3126,18 +3934,18 @@
     requestAnimationFrame(animate);
   </script>
   <!-- Fortunate Son Background Music -->
-<audio id="backgroundMusic" loop>
-  <source src="fortunate-son.mp3" type="audio/mpeg">
-</audio>
+  <audio id="backgroundMusic" loop>
+    <source src="fortunate-son.mp3" type="audio/mpeg">
+  </audio>
 
-<script>
-  const music = document.getElementById("backgroundMusic");
-  music.volume = 0.35;
+  <script>
+    const music = document.getElementById("backgroundMusic");
+    music.volume = 0.35;
 
-  document.addEventListener("click", function startMusic() {
-    music.play();
-    document.removeEventListener("click", startMusic);
-  }, { once: true });
-</script>
+    document.addEventListener("click", function startMusic() {
+      music.play();
+      document.removeEventListener("click", startMusic);
+    }, { once: true });
+  </script>
 </body>
 </html>
