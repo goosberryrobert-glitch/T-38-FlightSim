@@ -914,7 +914,7 @@
     const M_TO_FEET = 3.28084;
     const MPS_TO_FPM = 196.8504;
     const GRAVITY = 9.80665;
-    const SPEED_OF_SOUND_SL = 340.29; // m/s at sea level
+    const SPEED_OF_SOUND_SL = 340.29;
 
     const TERRAIN_SIZE = 96000;
     const TERRAIN_SEGMENTS = 180;
@@ -953,12 +953,7 @@
     const scene = new THREE.Scene();
     scene.fog = new THREE.FogExp2(0x8bc2eb, 0.000048);
 
-    const camera = new THREE.PerspectiveCamera(
-      60,
-      window.innerWidth / window.innerHeight,
-      0.15,
-      85000
-    );
+    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.15, 85000);
 
     const hemiLight = new THREE.HemisphereLight(0xd9f0ff, 0x4b6e3c, 1.15);
     scene.add(hemiLight);
@@ -1018,11 +1013,9 @@
             float altFactor = smoothstep(2450.0, 4600.0, uAltitude);
             float limbDrop = mix(0.0, -0.22, altFactor);
             float relH = h - limbDrop;
-
             vec3 topCol = mix(uDayTopColor, uSpaceTopColor, altFactor);
             vec3 midCol = mix(uDayMidColor, uSpaceMidColor, altFactor);
             vec3 horCol = mix(uDayHorizonColor, vec3(0.24, 0.58, 0.98), altFactor);
-
             vec3 col;
             if (relH >= 0.0) {
               float tLow = smoothstep(0.0, 0.30, relH);
@@ -1114,12 +1107,10 @@
         const mask = Math.min(1.0, Math.hypot(dx, dz) / 2600);
         if (mask < valleyFactor) valleyFactor = mask;
       }
-
       const canyonCenterX = Math.sin(z * 0.00024) * 3800 - 1800;
       const canyonDist = Math.max(0, Math.abs(x - canyonCenterX) - 480);
       const canyonMask = Math.min(1.0, canyonDist / 1600);
       valleyFactor = Math.min(valleyFactor, 0.06 + canyonMask * 0.94);
-
       if (valleyFactor <= 0.0001) return 0;
 
       const massifMask = Math.sin(x * 0.00017 + 0.4) * Math.cos(z * 0.00017 - 0.3)
@@ -1128,7 +1119,6 @@
         const meadowUndulation = (Math.sin(x * 0.0005) * Math.cos(z * 0.0005) + 1.0) * 9.0;
         return meadowUndulation * valleyFactor * valleyFactor;
       }
-
       const massifStrength = Math.min(1.0, (massifMask + 0.14) / 0.52);
       const r1 = 1.0 - Math.abs(Math.sin(x * 0.00038) * Math.cos(z * 0.00036));
       const r2 = (1.0 - Math.abs(Math.sin(x * 0.00095 + 1.3) * Math.sin(z * 0.00090 - 0.7))) * 0.62;
@@ -1152,34 +1142,28 @@
     function getTerrainHeightAt(x, z) {
       const fx = THREE.MathUtils.clamp((x + TERRAIN_HALF) / TERRAIN_CELL, 0, TERRAIN_SEGMENTS - 0.0001);
       const fz = THREE.MathUtils.clamp((z + TERRAIN_HALF) / TERRAIN_CELL, 0, TERRAIN_SEGMENTS - 0.0001);
-
       const ix = Math.floor(fx);
       const iz = Math.floor(fz);
       const u = fx - ix;
       const v = fz - iz;
-
       const row0 = iz * TERRAIN_STRIDE;
       const row1 = (iz + 1) * TERRAIN_STRIDE;
-
       const h00 = terrainHeightGrid[row0 + ix];
       const h10 = terrainHeightGrid[row0 + ix + 1];
       const h01 = terrainHeightGrid[row1 + ix];
       const h11 = terrainHeightGrid[row1 + ix + 1];
-
       let h;
       if (u + v <= 1.0) {
         h = h00 + u * (h10 - h00) + v * (h01 - h00);
       } else {
         h = h11 + (1.0 - u) * (h01 - h11) + (1.0 - v) * (h10 - h11);
       }
-
       for (let i = 0; i < AIRBASES.length; i++) {
         const b = AIRBASES[i];
         if (Math.abs(x - b.x) <= b.width * 0.5 + 1.5 && Math.abs(z - b.z) <= b.length * 0.5 + 4) {
           return Math.max(h, 0.28);
         }
       }
-
       return Math.max(0, h);
     }
 
@@ -1196,31 +1180,24 @@
     function isOnRunwayAt(x, z) {
       for (let i = 0; i < AIRBASES.length; i++) {
         const b = AIRBASES[i];
-        if (Math.abs(x - b.x) <= b.width * 0.5 + 6 && Math.abs(z - b.z) <= b.length * 0.5 + 10) {
-          return true;
-        }
+        if (Math.abs(x - b.x) <= b.width * 0.5 + 6 && Math.abs(z - b.z) <= b.length * 0.5 + 10) return true;
       }
       return false;
     }
 
     function buildEnvironment() {
       populateTerrainHeightGrid();
-
       const envGroup = new THREE.Group();
       const baseGroundGeo = new THREE.PlaneGeometry(TERRAIN_SIZE, TERRAIN_SIZE, TERRAIN_SEGMENTS, TERRAIN_SEGMENTS);
       baseGroundGeo.rotateX(-Math.PI / 2);
-
       const basePos = baseGroundGeo.attributes.position;
       for (let i = 0; i < basePos.count; i++) {
         const x = basePos.getX(i);
         const z = basePos.getZ(i);
-        const ix = Math.round((x + TERRAIN_HALF) / TERRAIN_CELL);
-        const iz = Math.round((z + TERRAIN_HALF) / TERRAIN_CELL);
-        const clampedIx = Math.max(0, Math.min(TERRAIN_SEGMENTS, ix));
-        const clampedIz = Math.max(0, Math.min(TERRAIN_SEGMENTS, iz));
-        basePos.setY(i, terrainHeightGrid[clampedIz * TERRAIN_STRIDE + clampedIx]);
+        const ix = Math.max(0, Math.min(TERRAIN_SEGMENTS, Math.round((x + TERRAIN_HALF) / TERRAIN_CELL)));
+        const iz = Math.max(0, Math.min(TERRAIN_SEGMENTS, Math.round((z + TERRAIN_HALF) / TERRAIN_CELL)));
+        basePos.setY(i, terrainHeightGrid[iz * TERRAIN_STRIDE + ix]);
       }
-
       const groundGeo = baseGroundGeo.toNonIndexed();
       const posAttr = groundGeo.attributes.position;
       const colors = [];
@@ -1231,12 +1208,10 @@
       const lightGreyPeak = new THREE.Color(0x9ca2ad);
       const snowCapGrey = new THREE.Color(0xd6dce5);
       const tempCol = new THREE.Color();
-
       for (let i = 0; i < posAttr.count; i++) {
         const x = posAttr.getX(i);
         const z = posAttr.getZ(i);
         const y = posAttr.getY(i);
-
         if (y < 45) {
           const meadowVar = 0.5 + 0.5 * Math.sin(x * 0.0015) * Math.cos(z * 0.0015);
           tempCol.copy(lushMeadow).lerp(sunlitGrass, meadowVar);
@@ -1251,38 +1226,20 @@
         }
         colors.push(tempCol.r, tempCol.g, tempCol.b);
       }
-
       groundGeo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
       groundGeo.computeVertexNormals();
-
-      const groundMat = new THREE.MeshStandardMaterial({
-        vertexColors: true,
-        flatShading: true,
-        roughness: 0.9,
-        metalness: 0.04,
-        polygonOffset: true,
-        polygonOffsetFactor: 2,
-        polygonOffsetUnits: 2
-      });
-      const terrainMesh = new THREE.Mesh(groundGeo, groundMat);
+      const terrainMesh = new THREE.Mesh(
+        groundGeo,
+        new THREE.MeshStandardMaterial({
+          vertexColors: true, flatShading: true, roughness: 0.9, metalness: 0.04,
+          polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2
+        })
+      );
       terrainMesh.receiveShadow = true;
-      terrainMesh.renderOrder = 0;
       envGroup.add(terrainMesh);
 
-      const runwayMat = new THREE.MeshStandardMaterial({
-        color: 0x26292e,
-        roughness: 0.85,
-        metalness: 0.05,
-        polygonOffset: true,
-        polygonOffsetFactor: -2,
-        polygonOffsetUnits: -2
-      });
-      const stripeMat = new THREE.MeshBasicMaterial({
-        color: 0xf0f4f8,
-        polygonOffset: true,
-        polygonOffsetFactor: -4,
-        polygonOffsetUnits: -4
-      });
+      const runwayMat = new THREE.MeshStandardMaterial({ color: 0x26292e, roughness: 0.85, metalness: 0.05, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+      const stripeMat = new THREE.MeshBasicMaterial({ color: 0xf0f4f8, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
       const edgeLightGeo = new THREE.SphereGeometry(0.42, 6, 6);
       const edgeLightMat = new THREE.MeshBasicMaterial({ color: 0xfff5cc });
       const greenLightMat = new THREE.MeshBasicMaterial({ color: 0x00ff66 });
@@ -1294,27 +1251,20 @@
       for (const base of AIRBASES) {
         const baseGroup = new THREE.Group();
         baseGroup.position.set(base.x, 0, base.z);
-
-        const runwayLength = base.length;
-        const runwayWidth = base.width;
-        const halfLen = runwayLength / 2;
-
-        const runwayGeo = new THREE.PlaneGeometry(runwayWidth, runwayLength);
+        const halfLen = base.length / 2;
+        const runwayGeo = new THREE.PlaneGeometry(base.width, base.length);
         runwayGeo.rotateX(-Math.PI / 2);
         const runway = new THREE.Mesh(runwayGeo, runwayMat);
         runway.position.y = 0.28;
         runway.receiveShadow = true;
-        runway.renderOrder = 1;
         baseGroup.add(runway);
 
-        const edgeGeo = new THREE.PlaneGeometry(1.1, runwayLength - 10);
+        const edgeGeo = new THREE.PlaneGeometry(1.1, base.length - 10);
         edgeGeo.rotateX(-Math.PI / 2);
         const leftEdge = new THREE.Mesh(edgeGeo, stripeMat);
-        leftEdge.position.set(-runwayWidth / 2 + 1.5, 0.36, 0);
-        leftEdge.renderOrder = 2;
+        leftEdge.position.set(-base.width / 2 + 1.5, 0.36, 0);
         const rightEdge = new THREE.Mesh(edgeGeo, stripeMat);
-        rightEdge.position.set(runwayWidth / 2 - 1.5, 0.36, 0);
-        rightEdge.renderOrder = 2;
+        rightEdge.position.set(base.width / 2 - 1.5, 0.36, 0);
         baseGroup.add(leftEdge, rightEdge);
 
         const keyGeo = new THREE.PlaneGeometry(1.8, 28);
@@ -1324,60 +1274,51 @@
             if (k === 0) continue;
             const key = new THREE.Mesh(keyGeo, stripeMat);
             key.position.set(k * 3.5, 0.36, endZ);
-            key.renderOrder = 2;
             baseGroup.add(key);
           }
         }
-
         const dashGeo = new THREE.PlaneGeometry(1.2, 24);
         dashGeo.rotateX(-Math.PI / 2);
         for (let z = halfLen - 70; z > -halfLen + 70; z -= 55) {
           const dash = new THREE.Mesh(dashGeo, stripeMat);
           dash.position.set(0, 0.36, z);
-          dash.renderOrder = 2;
           baseGroup.add(dash);
         }
-
         for (let z = halfLen - 10; z >= -halfLen + 10; z -= 95) {
           for (const side of [-1, 1]) {
             const bulb = new THREE.Mesh(edgeLightGeo, edgeLightMat);
-            bulb.position.set(side * (runwayWidth / 2 + 1.2), 0.50, z);
+            bulb.position.set(side * (base.width / 2 + 1.2), 0.50, z);
             baseGroup.add(bulb);
           }
         }
-        for (let x = -runwayWidth / 2 + 3; x <= runwayWidth / 2 - 3; x += 5.5) {
+        for (let x = -base.width / 2 + 3; x <= base.width / 2 - 3; x += 5.5) {
           const gBulb = new THREE.Mesh(edgeLightGeo, greenLightMat);
           gBulb.position.set(x, 0.50, halfLen - 2);
           baseGroup.add(gBulb);
         }
-
         for (let v = 0; v < 4; v++) {
           const vasi = new THREE.Mesh(edgeLightGeo, v < 2 ? redLightMat : greenLightMat);
-          vasi.position.set(-runwayWidth / 2 - 6, 0.85, halfLen - 160 - v * 28);
+          vasi.position.set(-base.width / 2 - 6, 0.85, halfLen - 160 - v * 28);
           baseGroup.add(vasi);
         }
-
         for (let h = 0; h < base.hangars; h++) {
           const hangar = new THREE.Mesh(new THREE.BoxGeometry(28, 11, 22), hangarMat);
-          hangar.position.set(runwayWidth / 2 + 48, 5.5, halfLen - 260 - h * 150);
+          hangar.position.set(base.width / 2 + 48, 5.5, halfLen - 260 - h * 150);
           hangar.castShadow = true;
           hangar.receiveShadow = true;
-
           const roof = new THREE.Mesh(new THREE.CylinderGeometry(14, 14, 22, 12, 1, false, 0, Math.PI), roofMat);
           roof.rotation.z = Math.PI / 2;
           roof.rotation.y = Math.PI / 2;
-          roof.position.set(runwayWidth / 2 + 48, 11, halfLen - 260 - h * 150);
+          roof.position.set(base.width / 2 + 48, 11, halfLen - 260 - h * 150);
           baseGroup.add(hangar, roof);
         }
-
         const towerShaft = new THREE.Mesh(new THREE.BoxGeometry(8, 28, 8), hangarMat);
-        towerShaft.position.set(runwayWidth / 2 + 45, 14, 0);
+        towerShaft.position.set(base.width / 2 + 45, 14, 0);
         const towerCab = new THREE.Mesh(new THREE.CylinderGeometry(6.5, 5.2, 4.5, 8), towerGlassMat);
-        towerCab.position.set(runwayWidth / 2 + 45, 29.5, 0);
+        towerCab.position.set(base.width / 2 + 45, 29.5, 0);
         const towerRoof = new THREE.Mesh(new THREE.ConeGeometry(7.2, 2.2, 8), roofMat);
-        towerRoof.position.set(runwayWidth / 2 + 45, 32.8, 0);
+        towerRoof.position.set(base.width / 2 + 45, 32.8, 0);
         baseGroup.add(towerShaft, towerCab, towerRoof);
-
         envGroup.add(baseGroup);
       }
 
@@ -1389,71 +1330,45 @@
       const cloudCrestCol = new THREE.Color(0xffffff);
       const cloudTroughCol = new THREE.Color(0xc5daf2);
       const tmpDeckCol = new THREE.Color();
-
       for (let i = 0; i < deckPos.count; i++) {
         const x = deckPos.getX(i);
         const z = deckPos.getZ(i);
-        const billow = Math.sin(x * 0.00045) * Math.cos(z * 0.00045) * 65
-                     + Math.sin((x + z) * 0.0011) * 28;
+        const billow = Math.sin(x * 0.00045) * Math.cos(z * 0.00045) * 65 + Math.sin((x + z) * 0.0011) * 28;
         deckPos.setY(i, billow);
-        const shade = THREE.MathUtils.clamp((billow + 90) / 180, 0, 1);
-        tmpDeckCol.copy(cloudTroughCol).lerp(cloudCrestCol, shade);
+        tmpDeckCol.copy(cloudTroughCol).lerp(cloudCrestCol, THREE.MathUtils.clamp((billow + 90) / 180, 0, 1));
         deckCols.push(tmpDeckCol.r, tmpDeckCol.g, tmpDeckCol.b);
       }
       deckGeo.setAttribute('color', new THREE.Float32BufferAttribute(deckCols, 3));
       deckGeo.computeVertexNormals();
-
-      const cloudDeckMat = new THREE.MeshBasicMaterial({
-        vertexColors: true,
-        side: THREE.DoubleSide,
-        transparent: true,
-        opacity: 0.42,
-        depthWrite: false
-      });
-      const cloudDeckMesh = new THREE.Mesh(deckGeo, cloudDeckMat);
+      const cloudDeckMesh = new THREE.Mesh(
+        deckGeo,
+        new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, transparent: true, opacity: 0.42, depthWrite: false })
+      );
       cloudDeckMesh.position.y = CLOUD_DECK_Y;
       envGroup.add(cloudDeckMesh);
 
-      const cloudMat = new THREE.MeshBasicMaterial({
-        color: 0xf4f9ff,
-        transparent: true,
-        opacity: 0.86
-      });
+      const cloudMat = new THREE.MeshBasicMaterial({ color: 0xf4f9ff, transparent: true, opacity: 0.86 });
       const puffGeo = new THREE.DodecahedronGeometry(1, 1);
-
       for (let c = 0; c < 260; c++) {
         const cloud = new THREE.Group();
         const puffCount = 4 + Math.floor(Math.random() * 4);
         for (let p = 0; p < puffCount; p++) {
           const puff = new THREE.Mesh(puffGeo, cloudMat);
-          const sx = 95 + Math.random() * 170;
-          const sy = 26 + Math.random() * 45;
-          const sz = 95 + Math.random() * 170;
-          puff.scale.set(sx, sy, sz);
-          puff.position.set(
-            (Math.random() - 0.5) * 240,
-            (Math.random() - 0.5) * 26,
-            (Math.random() - 0.5) * 240
-          );
+          puff.scale.set(95 + Math.random() * 170, 26 + Math.random() * 45, 95 + Math.random() * 170);
+          puff.position.set((Math.random() - 0.5) * 240, (Math.random() - 0.5) * 26, (Math.random() - 0.5) * 240);
           puff.matrixAutoUpdate = false;
           puff.updateMatrix();
           cloud.add(puff);
         }
-        const isDeckCloud = c < 220;
-        const altY = isDeckCloud
-          ? CLOUD_DECK_Y + (Math.random() - 0.45) * 240
-          : 1550 + Math.random() * 1400;
-
         cloud.position.set(
           (Math.random() - 0.5) * 52000,
-          altY,
+          c < 220 ? CLOUD_DECK_Y + (Math.random() - 0.45) * 240 : 1550 + Math.random() * 1400,
           (Math.random() - 0.5) * 52000
         );
         cloud.matrixAutoUpdate = false;
         cloud.updateMatrix();
         envGroup.add(cloud);
       }
-
       scene.add(envGroup);
     }
     buildEnvironment();
@@ -1463,49 +1378,19 @@
     // --------------------------------------------------------------------------
     function createT38Talon() {
       const aircraft = new THREE.Group();
-
-      const whiteBodyMat = new THREE.MeshStandardMaterial({
-        color: 0xf4f7fa,
-        roughness: 0.28,
-        metalness: 0.15
-      });
-      const redTrimMat = new THREE.MeshStandardMaterial({
-        color: 0xc8232c,
-        roughness: 0.35,
-        metalness: 0.1
-      });
-      const darkMetalMat = new THREE.MeshStandardMaterial({
-        color: 0x2b3036,
-        roughness: 0.45,
-        metalness: 0.75
-      });
-      const canopyMat = new THREE.MeshPhysicalMaterial({
-        color: 0x102538,
-        roughness: 0.08,
-        metalness: 0.1,
-        transmission: 0.55,
-        transparent: true,
-        opacity: 0.85,
-        ior: 1.5
-      });
-      const cockpitInteriorMat = new THREE.MeshStandardMaterial({
-        color: 0x1c2024,
-        roughness: 0.8
-      });
+      const whiteBodyMat = new THREE.MeshStandardMaterial({ color: 0xf4f7fa, roughness: 0.28, metalness: 0.15 });
+      const redTrimMat = new THREE.MeshStandardMaterial({ color: 0xc8232c, roughness: 0.35, metalness: 0.1 });
+      const darkMetalMat = new THREE.MeshStandardMaterial({ color: 0x2b3036, roughness: 0.45, metalness: 0.75 });
+      const canopyMat = new THREE.MeshPhysicalMaterial({ color: 0x102538, roughness: 0.08, metalness: 0.1, transmission: 0.55, transparent: true, opacity: 0.85, ior: 1.5 });
+      const cockpitInteriorMat = new THREE.MeshStandardMaterial({ color: 0x1c2024, roughness: 0.8 });
 
       const fuselageProfile = [
-        new THREE.Vector2(0.001, -7.40),
-        new THREE.Vector2(0.04,  -6.40),
-        new THREE.Vector2(0.24,  -5.10),
-        new THREE.Vector2(0.46,  -3.60),
-        new THREE.Vector2(0.62,  -2.00),
-        new THREE.Vector2(0.65,  -0.40),
-        new THREE.Vector2(0.54,   1.10),
-        new THREE.Vector2(0.66,   2.60),
-        new THREE.Vector2(0.64,   4.20),
-        new THREE.Vector2(0.54,   5.60),
-        new THREE.Vector2(0.44,   6.40),
-        new THREE.Vector2(0.001,  6.40)
+        new THREE.Vector2(0.001, -7.40), new THREE.Vector2(0.04, -6.40),
+        new THREE.Vector2(0.24, -5.10), new THREE.Vector2(0.46, -3.60),
+        new THREE.Vector2(0.62, -2.00), new THREE.Vector2(0.65, -0.40),
+        new THREE.Vector2(0.54, 1.10), new THREE.Vector2(0.66, 2.60),
+        new THREE.Vector2(0.64, 4.20), new THREE.Vector2(0.54, 5.60),
+        new THREE.Vector2(0.44, 6.40), new THREE.Vector2(0.001, 6.40)
       ];
       const fuselageGeo = new THREE.LatheGeometry(fuselageProfile, 24);
       fuselageGeo.rotateX(Math.PI / 2);
@@ -1557,59 +1442,42 @@
       const rightEngineGroup = new THREE.Group();
       for (const side of [-1, 1]) {
         const targetGroup = side === -1 ? leftEngineGroup : rightEngineGroup;
-        const ductGeo = new THREE.BoxGeometry(0.42, 0.54, 4.8);
-        const ductMesh = new THREE.Mesh(ductGeo, whiteBodyMat);
+        const ductMesh = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.54, 4.8), whiteBodyMat);
         ductMesh.position.set(side * 0.76, -0.02, 1.6);
         ductMesh.castShadow = true;
-
         const lipMesh = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.56, 0.25), redTrimMat);
         lipMesh.position.set(side * 0.76, -0.02, -0.82);
-
         const holeMesh = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.44, 0.1), darkMetalMat);
         holeMesh.position.set(side * 0.77, -0.02, -0.92);
-
         targetGroup.add(ductMesh, lipMesh, holeMesh);
         aircraft.add(targetGroup);
       }
 
       const wingShape = new THREE.Shape();
       wingShape.moveTo(0.55, -0.60);
-      wingShape.lineTo(3.95,  1.25);
-      wingShape.lineTo(3.95,  2.15);
-      wingShape.lineTo(0.55,  2.45);
+      wingShape.lineTo(3.95, 1.25);
+      wingShape.lineTo(3.95, 2.15);
+      wingShape.lineTo(0.55, 2.45);
       wingShape.closePath();
-
-      const singleWingGeo = new THREE.ExtrudeGeometry(wingShape, {
-        depth: 0.09,
-        bevelEnabled: true,
-        bevelSegments: 2,
-        steps: 1,
-        bevelSize: 0.03,
-        bevelThickness: 0.03
-      });
+      const singleWingGeo = new THREE.ExtrudeGeometry(wingShape, { depth: 0.09, bevelEnabled: true, bevelSegments: 2, steps: 1, bevelSize: 0.03, bevelThickness: 0.03 });
       singleWingGeo.rotateX(Math.PI / 2);
 
       const leftWingGroup = new THREE.Group();
       const rightWingGroup = new THREE.Group();
-
       const leftWing = new THREE.Mesh(singleWingGeo, whiteBodyMat);
       leftWing.scale.x = -1;
       leftWing.position.set(0, -0.05, 0.4);
       leftWing.castShadow = true;
-      leftWing.receiveShadow = true;
       leftWingGroup.add(leftWing);
-
       const rightWing = new THREE.Mesh(singleWingGeo, whiteBodyMat);
       rightWing.position.set(0, -0.05, 0.4);
       rightWing.castShadow = true;
-      rightWing.receiveShadow = true;
       rightWingGroup.add(rightWing);
 
       const aileronGeo = new THREE.BoxGeometry(1.35, 0.06, 0.28);
       const leftAileron = new THREE.Mesh(aileronGeo, redTrimMat);
       leftAileron.position.set(-2.95, -0.09, 2.58);
       leftWingGroup.add(leftAileron);
-
       const rightAileron = new THREE.Mesh(aileronGeo, redTrimMat);
       rightAileron.position.set(2.95, -0.09, 2.58);
       rightWingGroup.add(rightAileron);
@@ -1621,82 +1489,43 @@
         const pod = new THREE.Mesh(podGeo, redTrimMat);
         pod.position.set(side * 3.98, -0.08, 2.05);
         wGroup.add(pod);
-
-        const navMat = new THREE.MeshBasicMaterial({ color: side === -1 ? 0xff2233 : 0x00ff77 });
-        const navBulb = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 8), navMat);
+        const navBulb = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 8), new THREE.MeshBasicMaterial({ color: side === -1 ? 0xff2233 : 0x00ff77 }));
         navBulb.position.set(side * 3.98, -0.08, 1.24);
         wGroup.add(navBulb);
       }
-
       aircraft.add(leftWingGroup, rightWingGroup);
 
-      const strobeBulb = new THREE.Mesh(
-        new THREE.SphereGeometry(0.08, 8, 8),
-        new THREE.MeshBasicMaterial({ color: 0xffffff })
-      );
+      const strobeBulb = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }));
       strobeBulb.position.set(0, 0.64, 0.85);
       const strobeHalo = new THREE.Mesh(
         new THREE.SphereGeometry(0.32, 10, 10),
-        new THREE.MeshBasicMaterial({
-          color: 0xffffff,
-          transparent: true,
-          opacity: 0.0,
-          blending: THREE.AdditiveBlending,
-          depthWrite: false
-        })
+        new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false })
       );
       strobeHalo.position.copy(strobeBulb.position);
       aircraft.add(strobeBulb, strobeHalo);
 
       const tailGroup = new THREE.Group();
       const vTailShape = new THREE.Shape();
-      vTailShape.moveTo(0, 0);
-      vTailShape.lineTo(2.45, 0);
-      vTailShape.lineTo(3.35, 2.25);
-      vTailShape.lineTo(2.45, 2.25);
-      vTailShape.closePath();
-
-      const vTailGeo = new THREE.ExtrudeGeometry(vTailShape, {
-        depth: 0.08,
-        bevelEnabled: true,
-        bevelSegments: 2,
-        bevelSize: 0.02,
-        bevelThickness: 0.02
-      });
+      vTailShape.moveTo(0, 0); vTailShape.lineTo(2.45, 0); vTailShape.lineTo(3.35, 2.25); vTailShape.lineTo(2.45, 2.25); vTailShape.closePath();
+      const vTailGeo = new THREE.ExtrudeGeometry(vTailShape, { depth: 0.08, bevelEnabled: true, bevelSegments: 2, bevelSize: 0.02, bevelThickness: 0.02 });
       vTailGeo.rotateY(Math.PI / 2);
       const vTailMesh = new THREE.Mesh(vTailGeo, whiteBodyMat);
       vTailMesh.position.set(-0.04, 0.45, 6.25);
-      vTailMesh.castShadow = true;
       tailGroup.add(vTailMesh);
-
       const rudderMesh = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.85, 0.36), redTrimMat);
       rudderMesh.position.set(0, 1.55, 6.45);
       tailGroup.add(rudderMesh);
-
       const finTip = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.25, 0.95), redTrimMat);
       finTip.position.set(0, 2.62, 6.22);
       tailGroup.add(finTip);
 
       const hStabShape = new THREE.Shape();
-      hStabShape.moveTo(0, 0);
-      hStabShape.lineTo(2.15, 0.85);
-      hStabShape.lineTo(2.15, 1.38);
-      hStabShape.lineTo(0, 1.25);
-      hStabShape.closePath();
-
-      const hStabGeo = new THREE.ExtrudeGeometry(hStabShape, {
-        depth: 0.06,
-        bevelEnabled: true,
-        bevelSegments: 1,
-        bevelSize: 0.015,
-        bevelThickness: 0.015
-      });
+      hStabShape.moveTo(0, 0); hStabShape.lineTo(2.15, 0.85); hStabShape.lineTo(2.15, 1.38); hStabShape.lineTo(0, 1.25); hStabShape.closePath();
+      const hStabGeo = new THREE.ExtrudeGeometry(hStabShape, { depth: 0.06, bevelEnabled: true, bevelSegments: 1, bevelSize: 0.015, bevelThickness: 0.015 });
       hStabGeo.rotateX(Math.PI / 2);
-
       const leftStabilator = new THREE.Mesh(hStabGeo, whiteBodyMat);
       leftStabilator.scale.x = -1;
       leftStabilator.position.set(-0.35, -0.05, 5.15);
-
       const rightStabilator = new THREE.Mesh(hStabGeo, whiteBodyMat);
       rightStabilator.position.set(0.35, -0.05, 5.15);
       tailGroup.add(leftStabilator, rightStabilator);
@@ -1710,195 +1539,95 @@
         const nozzle = new THREE.Mesh(nozzleGeo, darkMetalMat);
         nozzle.position.set(xOff, -0.02, 6.52);
         aircraft.add(nozzle);
-
-        const coreGlowMat = new THREE.MeshBasicMaterial({ color: 0x3898ff });
-        const coreGlow = new THREE.Mesh(new THREE.CircleGeometry(0.19, 16), coreGlowMat);
+        const coreGlow = new THREE.Mesh(new THREE.CircleGeometry(0.19, 16), new THREE.MeshBasicMaterial({ color: 0x3898ff }));
         coreGlow.position.set(xOff, -0.02, 6.80);
         aircraft.add(coreGlow);
 
         const plumeGroup = new THREE.Group();
         plumeGroup.position.set(xOff, -0.02, 6.82);
-
         const outerGeo = new THREE.ConeGeometry(0.28, 4.6, 20, 1, true);
-        outerGeo.rotateX(Math.PI / 2);
-        outerGeo.translate(0, 0, 2.3);
-        const outerMat = new THREE.MeshBasicMaterial({
-          color: 0x0066ff,
-          transparent: true,
-          opacity: 0.62,
-          blending: THREE.AdditiveBlending,
-          depthWrite: false,
-          side: THREE.DoubleSide
-        });
-        const outerCone = new THREE.Mesh(outerGeo, outerMat);
+        outerGeo.rotateX(Math.PI / 2); outerGeo.translate(0, 0, 2.3);
+        const outerCone = new THREE.Mesh(outerGeo, new THREE.MeshBasicMaterial({ color: 0x0066ff, transparent: true, opacity: 0.62, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
         plumeGroup.add(outerCone);
-
         const innerGeo = new THREE.ConeGeometry(0.15, 2.7, 16, 1, true);
-        innerGeo.rotateX(Math.PI / 2);
-        innerGeo.translate(0, 0, 1.35);
-        const innerMat = new THREE.MeshBasicMaterial({
-          color: 0x7ce8ff,
-          transparent: true,
-          opacity: 0.9,
-          blending: THREE.AdditiveBlending,
-          depthWrite: false,
-          side: THREE.DoubleSide
-        });
-        const innerCone = new THREE.Mesh(innerGeo, innerMat);
+        innerGeo.rotateX(Math.PI / 2); innerGeo.translate(0, 0, 1.35);
+        const innerCone = new THREE.Mesh(innerGeo, new THREE.MeshBasicMaterial({ color: 0x7ce8ff, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
         plumeGroup.add(innerCone);
-
         const shockDiamonds = [];
         for (let d = 0; d < 5; d++) {
           const diamondGeo = new THREE.OctahedronGeometry(0.115 - d * 0.015, 0);
           diamondGeo.scale(1, 1, 2.0);
-          const diamondMat = new THREE.MeshBasicMaterial({
-            color: 0xdcf8ff,
-            transparent: true,
-            opacity: 0.95,
-            blending: THREE.AdditiveBlending,
-            depthWrite: false
-          });
-          const diamond = new THREE.Mesh(diamondGeo, diamondMat);
+          const diamond = new THREE.Mesh(diamondGeo, new THREE.MeshBasicMaterial({ color: 0xdcf8ff, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false }));
           diamond.position.z = 0.55 + d * 0.68;
           plumeGroup.add(diamond);
           shockDiamonds.push(diamond);
         }
-
         plumeGroup.visible = false;
         aircraft.add(plumeGroup);
-        afterburnerPlumes.push({
-          group: plumeGroup,
-          outerCone,
-          innerCone,
-          shockDiamonds,
-          turbineCore: coreGlow
-        });
+        afterburnerPlumes.push({ group: plumeGroup, outerCone, innerCone, shockDiamonds, turbineCore: coreGlow });
       }
 
       const vaporConeGeo = new THREE.ConeGeometry(3.4, 4.2, 28, 1, true);
       vaporConeGeo.rotateX(-Math.PI / 2);
-      const vaporConeMat = new THREE.MeshBasicMaterial({
-        color: 0xeaf6ff,
-        transparent: true,
-        opacity: 0.0,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-        side: THREE.DoubleSide
-      });
-      const vaporCone = new THREE.Mesh(vaporConeGeo, vaporConeMat);
+      const vaporCone = new THREE.Mesh(vaporConeGeo, new THREE.MeshBasicMaterial({ color: 0xeaf6ff, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
       vaporCone.position.set(0, 0.05, 1.8);
       vaporCone.visible = false;
       aircraft.add(vaporCone);
 
-      const sonicRingGeo = new THREE.RingGeometry(1.2, 2.8, 40);
-      const sonicRingMat = new THREE.MeshBasicMaterial({
-        color: 0xeef8ff,
-        transparent: true,
-        opacity: 0.0,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-        side: THREE.DoubleSide
-      });
-      const sonicRing = new THREE.Mesh(sonicRingGeo, sonicRingMat);
+      const sonicRing = new THREE.Mesh(new THREE.RingGeometry(1.2, 2.8, 40), new THREE.MeshBasicMaterial({ color: 0xeef8ff, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
       sonicRing.visible = false;
       scene.add(sonicRing);
 
       const gearGroup = new THREE.Group();
       const strutMat = new THREE.MeshStandardMaterial({ color: 0xdbe2e8, metalness: 0.6, roughness: 0.3 });
       const tireMat = new THREE.MeshStandardMaterial({ color: 0x181a1c, roughness: 0.9 });
-
       const noseStrut = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.04, 1.15, 10), strutMat);
       noseStrut.position.set(0, -0.78, -3.55);
       const noseWheel = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.14, 16), tireMat);
       noseWheel.rotation.z = Math.PI / 2;
       noseWheel.position.set(0, -1.30, -3.55);
       gearGroup.add(noseStrut, noseWheel);
-
       for (const side of [-1, 1]) {
         const mainStrut = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.05, 1.18, 10), strutMat);
         mainStrut.position.set(side * 1.45, -0.72, 1.15);
         mainStrut.rotation.z = side * -0.12;
-
         const mainWheel = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.20, 18), tireMat);
         mainWheel.rotation.z = Math.PI / 2;
         mainWheel.position.set(side * 1.54, -1.20, 1.15);
         gearGroup.add(mainStrut, mainWheel);
       }
-
       aircraft.add(gearGroup);
       scene.add(aircraft);
 
       return {
-        mesh: aircraft,
-        leftWingGroup,
-        rightWingGroup,
-        leftEngineGroup,
-        rightEngineGroup,
-        tailGroup,
-        afterburnerPlumes,
-        gearGroup,
-        leftStabilator,
-        rightStabilator,
-        leftAileron,
-        rightAileron,
-        rudderMesh,
-        vaporCone,
-        sonicRing,
-        strobeHalo
+        mesh: aircraft, leftWingGroup, rightWingGroup, leftEngineGroup, rightEngineGroup, tailGroup,
+        afterburnerPlumes, gearGroup, leftStabilator, rightStabilator, leftAileron, rightAileron,
+        rudderMesh, vaporCone, sonicRing, strobeHalo
       };
     }
 
     const talon = createT38Talon();
 
     // --------------------------------------------------------------------------
-    // 4G2. ZERO-GC OBJECT-POOLED PARTICLE SYSTEM
+    // 4G2. PARTICLE SYSTEM, WINGTRAILS & AUDIO ENGINE
     // --------------------------------------------------------------------------
     const PARTICLE_POOL_SIZE = 140;
     const fxSphereGeo = new THREE.DodecahedronGeometry(1, 0);
     const fxBoxGeo = new THREE.BoxGeometry(1, 0.25, 1.4);
     const fxPool = [];
-
     for (let i = 0; i < PARTICLE_POOL_SIZE; i++) {
-      const mat = new THREE.MeshBasicMaterial({
-        color: 0xffffff,
-        transparent: true,
-        opacity: 0.9,
-        depthWrite: true
-      });
-      const mesh = new THREE.Mesh(fxSphereGeo, mat);
+      const mesh = new THREE.Mesh(fxSphereGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthWrite: true }));
       mesh.visible = false;
       scene.add(mesh);
-      fxPool.push({
-        active: false,
-        mesh,
-        vel: new THREE.Vector3(),
-        startScale: 1,
-        endScale: 1,
-        life: 0,
-        maxLife: 1,
-        isDebris: false,
-        rotSpeed: new THREE.Vector3()
-      });
+      fxPool.push({ active: false, mesh, vel: new THREE.Vector3(), startScale: 1, endScale: 1, life: 0, maxLife: 1, isDebris: false, rotSpeed: new THREE.Vector3() });
     }
 
     function spawnParticle(pos, vel, colorHex, startScale, endScale, life, isDebris = false) {
       let slot = null;
-      for (let i = 0; i < PARTICLE_POOL_SIZE; i++) {
-        if (!fxPool[i].active) {
-          slot = fxPool[i];
-          break;
-        }
-      }
+      for (let i = 0; i < PARTICLE_POOL_SIZE; i++) { if (!fxPool[i].active) { slot = fxPool[i]; break; } }
       if (!slot) return;
-
-      slot.active = true;
-      slot.isDebris = isDebris;
-      slot.life = life;
-      slot.maxLife = life;
-      slot.startScale = startScale;
-      slot.endScale = endScale;
-      slot.vel.copy(vel);
-
+      slot.active = true; slot.isDebris = isDebris; slot.life = life; slot.maxLife = life;
+      slot.startScale = startScale; slot.endScale = endScale; slot.vel.copy(vel);
       const m = slot.mesh;
       m.geometry = isDebris ? fxBoxGeo : fxSphereGeo;
       m.material.color.setHex(colorHex);
@@ -1917,10 +1646,7 @@
     }
 
     function clearFxParticles() {
-      for (let i = 0; i < PARTICLE_POOL_SIZE; i++) {
-        fxPool[i].active = false;
-        fxPool[i].mesh.visible = false;
-      }
+      for (let i = 0; i < PARTICLE_POOL_SIZE; i++) { fxPool[i].active = false; fxPool[i].mesh.visible = false; }
     }
 
     const _pDir = new THREE.Vector3();
@@ -1930,22 +1656,18 @@
       const fireColors = [0xffffff, 0xffee55, 0xff7700, 0xff2200];
       for (let i = 0; i < 24; i++) {
         _pDir.set(Math.random() - 0.5, Math.random() * 0.9 + 0.1, Math.random() - 0.5).normalize();
-        const speed = 8 + Math.random() * 48;
-        _pVel.copy(baseVel).multiplyScalar(0.35).addScaledVector(_pDir, speed);
+        _pVel.copy(baseVel).multiplyScalar(0.35).addScaledVector(_pDir, 8 + Math.random() * 48);
         spawnParticle(pos, _pVel, fireColors[i % fireColors.length], 1.4 + Math.random() * 2.2, 9 + Math.random() * 9, 0.9 + Math.random() * 0.8, false);
       }
       for (let i = 0; i < 28; i++) {
         _pDir.set(Math.random() - 0.5, Math.random() * 1.1 + 0.2, Math.random() - 0.5).normalize();
-        const speed = 5 + Math.random() * 32;
-        _pVel.copy(baseVel).multiplyScalar(0.25).addScaledVector(_pDir, speed);
+        _pVel.copy(baseVel).multiplyScalar(0.25).addScaledVector(_pDir, 5 + Math.random() * 32);
         spawnParticle(pos, _pVel, i % 2 === 0 ? 0x1e2024 : 0x35383e, 2.2 + Math.random() * 2.5, 15 + Math.random() * 14, 2.2 + Math.random() * 1.8, false);
       }
       for (let i = 0; i < 22; i++) {
         _pDir.set(Math.random() - 0.5, Math.random() * 1.2 + 0.25, Math.random() - 0.5).normalize();
-        const speed = 18 + Math.random() * 65;
-        _pVel.copy(baseVel).multiplyScalar(0.55).addScaledVector(_pDir, speed);
-        const debrisColor = i % 3 === 0 ? 0xc8232c : (i % 2 === 0 ? 0xf4f7fa : 0x2b3036);
-        spawnParticle(pos, _pVel, debrisColor, 0.8 + Math.random() * 1.3, 0.7, 3.2 + Math.random() * 1.6, true);
+        _pVel.copy(baseVel).multiplyScalar(0.55).addScaledVector(_pDir, 18 + Math.random() * 65);
+        spawnParticle(pos, _pVel, i % 3 === 0 ? 0xc8232c : (i % 2 === 0 ? 0xf4f7fa : 0x2b3036), 0.8 + Math.random() * 1.3, 0.7, 3.2 + Math.random() * 1.6, true);
       }
       playExplosionSound();
     }
@@ -1964,8 +1686,7 @@
     function spawnPartBreakDebris(worldPos, baseVel, colorHex) {
       for (let i = 0; i < 9; i++) {
         _pDir.set(Math.random() - 0.5, Math.random() * 0.9 + 0.15, Math.random() - 0.5).normalize();
-        const spd = 8 + Math.random() * 28;
-        _pVel.copy(baseVel).multiplyScalar(0.6).addScaledVector(_pDir, spd);
+        _pVel.copy(baseVel).multiplyScalar(0.6).addScaledVector(_pDir, 8 + Math.random() * 28);
         spawnParticle(worldPos, _pVel, i % 2 === 0 ? colorHex : 0xc8232c, 0.65 + Math.random() * 0.75, 0.55, 2.5 + Math.random(), true);
       }
       for (let i = 0; i < 7; i++) {
@@ -1980,11 +1701,7 @@
         const p = fxPool[i];
         if (!p.active) continue;
         p.life -= dt;
-        if (p.life <= 0) {
-          p.active = false;
-          p.mesh.visible = false;
-          continue;
-        }
+        if (p.life <= 0) { p.active = false; p.mesh.visible = false; continue; }
         const t = 1.0 - p.life / p.maxLife;
         if (p.isDebris) {
           p.vel.y -= GRAVITY * 1.4 * dt;
@@ -1995,8 +1712,7 @@
           if (p.mesh.position.y + p.vel.y * dt <= groundY) {
             p.mesh.position.y = groundY;
             p.vel.y = Math.abs(p.vel.y) * 0.35;
-            p.vel.x *= 0.75;
-            p.vel.z *= 0.75;
+            p.vel.x *= 0.75; p.vel.z *= 0.75;
           }
         } else {
           p.vel.multiplyScalar(Math.max(0, 1 - dt * 1.6));
@@ -2008,55 +1724,34 @@
       }
     }
 
-    // --------------------------------------------------------------------------
-    // 4H. WINGTIP VORTEX CONDENSATION TRAILS & PROCEDURAL JET AUDIO ENGINE
-    // --------------------------------------------------------------------------
     const MAX_TRAIL_POINTS = 90;
     const wingTrails = [-1, 1].map(() => {
       const positions = new Float32Array(MAX_TRAIL_POINTS * 3);
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
       geo.setDrawRange(0, 0);
-      const mat = new THREE.LineBasicMaterial({
-        color: 0xffffff,
-        transparent: true,
-        opacity: 0.0
-      });
-      const line = new THREE.Line(geo, mat);
+      const line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.0 }));
       line.frustumCulled = false;
       scene.add(line);
       return { line, positions, count: 0 };
     });
 
     function clearWingTrails() {
-      for (const t of wingTrails) {
-        t.count = 0;
-        t.line.geometry.setDrawRange(0, 0);
-      }
+      for (const t of wingTrails) { t.count = 0; t.line.geometry.setDrawRange(0, 0); }
     }
 
-    const jetAudio = {
-      ctx: null,
-      enabled: false,
-      turbineOsc: null,
-      turbineGain: null,
-      rumbleFilter: null,
-      rumbleGain: null
-    };
+    const jetAudio = { ctx: null, enabled: false, turbineOsc: null, turbineGain: null, rumbleFilter: null, rumbleGain: null };
 
     function toggleJetAudio() {
       const badge = document.getElementById('sound-status');
       if (!jetAudio.ctx) {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         jetAudio.ctx = new AudioCtx();
-
         jetAudio.turbineOsc = jetAudio.ctx.createOscillator();
         jetAudio.turbineOsc.type = 'sawtooth';
         jetAudio.turbineOsc.frequency.value = 140;
         const whineFilter = jetAudio.ctx.createBiquadFilter();
-        whineFilter.type = 'bandpass';
-        whineFilter.frequency.value = 620;
-        whineFilter.Q.value = 3.0;
+        whineFilter.type = 'bandpass'; whineFilter.frequency.value = 620; whineFilter.Q.value = 3.0;
         jetAudio.turbineGain = jetAudio.ctx.createGain();
         jetAudio.turbineGain.gain.value = 0.0;
         jetAudio.turbineOsc.connect(whineFilter).connect(jetAudio.turbineGain).connect(jetAudio.ctx.destination);
@@ -2066,26 +1761,17 @@
         const noiseBuffer = jetAudio.ctx.createBuffer(1, bufferSize, jetAudio.ctx.sampleRate);
         const output = noiseBuffer.getChannelData(0);
         for (let i = 0; i < bufferSize; i++) output[i] = Math.random() * 2 - 1;
-
         const whiteNoise = jetAudio.ctx.createBufferSource();
-        whiteNoise.buffer = noiseBuffer;
-        whiteNoise.loop = true;
-
+        whiteNoise.buffer = noiseBuffer; whiteNoise.loop = true;
         jetAudio.rumbleFilter = jetAudio.ctx.createBiquadFilter();
-        jetAudio.rumbleFilter.type = 'lowpass';
-        jetAudio.rumbleFilter.frequency.value = 180;
-
+        jetAudio.rumbleFilter.type = 'lowpass'; jetAudio.rumbleFilter.frequency.value = 180;
         jetAudio.rumbleGain = jetAudio.ctx.createGain();
         jetAudio.rumbleGain.gain.value = 0.0;
-
         whiteNoise.connect(jetAudio.rumbleFilter).connect(jetAudio.rumbleGain).connect(jetAudio.ctx.destination);
         whiteNoise.start();
       }
-
       jetAudio.enabled = !jetAudio.enabled;
-      if (jetAudio.enabled && jetAudio.ctx.state === 'suspended') {
-        jetAudio.ctx.resume();
-      }
+      if (jetAudio.enabled && jetAudio.ctx.state === 'suspended') jetAudio.ctx.resume();
       badge.textContent = jetAudio.enabled ? 'AUDIO ON' : 'AUDIO OFF';
       badge.classList.toggle('warn', jetAudio.enabled);
       showToast(jetAudio.enabled ? 'JET ENGINE AUDIO: ENABLED' : 'JET ENGINE AUDIO: MUTED');
@@ -2093,85 +1779,37 @@
 
     function playExplosionSound() {
       if (!jetAudio.enabled || !jetAudio.ctx) return;
-      const ctx = jetAudio.ctx;
-      const now = ctx.currentTime;
-
-      const subOsc = ctx.createOscillator();
-      subOsc.type = 'triangle';
-      subOsc.frequency.setValueAtTime(110, now);
-      subOsc.frequency.exponentialRampToValueAtTime(22, now + 1.1);
-      const subGain = ctx.createGain();
-      subGain.gain.setValueAtTime(0.45, now);
-      subGain.gain.exponentialRampToValueAtTime(0.001, now + 1.2);
-      subOsc.connect(subGain).connect(ctx.destination);
-      subOsc.start(now);
-      subOsc.stop(now + 1.25);
-
-      const len = Math.floor(ctx.sampleRate * 1.6);
-      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-      const data = buf.getChannelData(0);
-      for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.45));
-      const noise = ctx.createBufferSource();
-      noise.buffer = buf;
-      const filter = ctx.createBiquadFilter();
-      filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(950, now);
-      filter.frequency.exponentialRampToValueAtTime(90, now + 1.5);
-      const nGain = ctx.createGain();
-      nGain.gain.setValueAtTime(0.55, now);
-      nGain.gain.exponentialRampToValueAtTime(0.001, now + 1.6);
-      noise.connect(filter).connect(nGain).connect(ctx.destination);
-      noise.start(now);
+      const ctx = jetAudio.ctx; const now = ctx.currentTime;
+      const subOsc = ctx.createOscillator(); subOsc.type = 'triangle';
+      subOsc.frequency.setValueAtTime(110, now); subOsc.frequency.exponentialRampToValueAtTime(22, now + 1.1);
+      const subGain = ctx.createGain(); subGain.gain.setValueAtTime(0.45, now); subGain.gain.exponentialRampToValueAtTime(0.001, now + 1.2);
+      subOsc.connect(subGain).connect(ctx.destination); subOsc.start(now); subOsc.stop(now + 1.25);
     }
 
     function playSonicBoomSound() {
       if (!jetAudio.enabled || !jetAudio.ctx) return;
-      const ctx = jetAudio.ctx;
-      const now = ctx.currentTime;
-
+      const ctx = jetAudio.ctx; const now = ctx.currentTime;
       for (let wave = 0; wave < 2; wave++) {
         const t0 = now + wave * 0.085;
-        const osc = ctx.createOscillator();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(145, t0);
-        osc.frequency.exponentialRampToValueAtTime(24, t0 + 0.42);
-        const gain = ctx.createGain();
-        gain.gain.setValueAtTime(0.48, t0);
-        gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.48);
-        osc.connect(gain).connect(ctx.destination);
-        osc.start(t0);
-        osc.stop(t0 + 0.5);
+        const osc = ctx.createOscillator(); osc.type = 'sine';
+        osc.frequency.setValueAtTime(145, t0); osc.frequency.exponentialRampToValueAtTime(24, t0 + 0.42);
+        const gain = ctx.createGain(); gain.gain.setValueAtTime(0.48, t0); gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.48);
+        osc.connect(gain).connect(ctx.destination); osc.start(t0); osc.stop(t0 + 0.5);
       }
     }
 
     document.getElementById('sound-status').addEventListener('click', toggleJetAudio);
 
     // --------------------------------------------------------------------------
-    // 5. FLIGHT STATE, COMPONENT HITBOXES, INPUT HANDLING & 6-DOF PHYSICS
+    // 5. FLIGHT STATE & INPUT HANDLING
     // --------------------------------------------------------------------------
     const state = {
       position: new THREE.Vector3(),
       velocity: new THREE.Vector3(),
       quaternion: new THREE.Quaternion(),
       angularVelocity: new THREE.Vector3(),
-
-      parts: {
-        leftWing: true,
-        rightWing: true,
-        leftEngine: true,
-        rightEngine: true,
-        tail: true,
-        landingGear: true
-      },
-
-      hp: {
-        leftWing: 100,
-        rightWing: 100,
-        tail: 100,
-        engine: 100,
-        fuselage: 100
-      },
-
+      parts: { leftWing: true, rightWing: true, leftEngine: true, rightEngine: true, tail: true, landingGear: true },
+      hp: { leftWing: 100, rightWing: 100, tail: 100, engine: 100, fuselage: 100 },
       respawnTimer: 0,
       kills: 0,
       deaths: 0,
@@ -2181,17 +1819,14 @@
       missileCooldown: 0,
       lockTargetId: null,
       lockProgress: 0,
-
       smoothPitch: 0,
       smoothRoll: 0,
       smoothYaw: 0,
-
       throttle: 0.0,
       gearDown: true,
       gearDeployRatio: 1.0,
       brakesActive: false,
       onGround: true,
-
       airspeedMps: 0,
       knots: 0,
       mach: 0,
@@ -2208,7 +1843,6 @@
       crashed: false,
       crashReason: '',
       crashShake: 0,
-
       cameraMode: 0,
       spawnInAir: false,
       orbitYaw: 0.45,
@@ -2296,12 +1930,8 @@
 
     window.addEventListener('keydown', (e) => {
       keys[e.code] = true;
-
       if (e.code === 'KeyG') {
-        if (!state.parts.landingGear) {
-          showToast('LANDING GEAR HYDRAULICS DESTROYED!');
-          return;
-        }
+        if (!state.parts.landingGear) { showToast('LANDING GEAR HYDRAULICS DESTROYED!'); return; }
         state.gearDown = !state.gearDown;
         showToast(state.gearDown ? 'LANDING GEAR: DOWN' : 'LANDING GEAR: UP');
       } else if (e.code === 'KeyB') {
@@ -2322,10 +1952,7 @@
       } else if (e.code === 'KeyE') {
         tryFireMissile();
       }
-      if (e.code === 'Space') {
-        e.preventDefault();
-        state.firingGun = true;
-      }
+      if (e.code === 'Space') { e.preventDefault(); state.firingGun = true; }
     });
 
     window.addEventListener('keyup', (e) => {
@@ -2333,53 +1960,35 @@
       if (e.code === 'Space') state.firingGun = false;
     });
 
-    let isDragging = false;
-    let prevMouseX = 0;
-    let prevMouseY = 0;
-
+    let isDragging = false; let prevMouseX = 0; let prevMouseY = 0;
     window.addEventListener('mousedown', (e) => {
       if (e.button === 0 && state.cameraMode !== 2) state.firingGun = true;
       if (e.button === 2) tryFireMissile();
-      isDragging = true;
-      prevMouseX = e.clientX;
-      prevMouseY = e.clientY;
+      isDragging = true; prevMouseX = e.clientX; prevMouseY = e.clientY;
     });
-    window.addEventListener('mouseup', (e) => {
-      if (e.button === 0) state.firingGun = false;
-      isDragging = false;
-    });
+    window.addEventListener('mouseup', () => { state.firingGun = false; isDragging = false; });
     window.addEventListener('contextmenu', (e) => e.preventDefault());
     window.addEventListener('mousemove', (e) => {
       if (!isDragging || state.cameraMode !== 2) return;
-      const dx = e.clientX - prevMouseX;
-      const dy = e.clientY - prevMouseY;
-      prevMouseX = e.clientX;
-      prevMouseY = e.clientY;
+      const dx = e.clientX - prevMouseX; const dy = e.clientY - prevMouseY;
+      prevMouseX = e.clientX; prevMouseY = e.clientY;
       state.orbitYaw -= dx * 0.006;
       state.orbitPitch = THREE.MathUtils.clamp(state.orbitPitch + dy * 0.006, -0.45, 1.35);
     });
     window.addEventListener('wheel', (e) => {
-      if (state.cameraMode === 2) {
-        state.orbitDistance = THREE.MathUtils.clamp(state.orbitDistance + e.deltaY * 0.015, 8, 65);
-      }
+      if (state.cameraMode === 2) state.orbitDistance = THREE.MathUtils.clamp(state.orbitDistance + e.deltaY * 0.015, 8, 65);
     }, { passive: true });
 
     function breakAircraftPart(partKey, label, localOffset, colorHex = 0xf4f7fa) {
       if (!state.parts[partKey]) return;
       state.parts[partKey] = false;
       state.crashShake = Math.max(state.crashShake, 0.55);
-
       if (partKey === 'leftWing') talon.leftWingGroup.visible = false;
       if (partKey === 'rightWing') talon.rightWingGroup.visible = false;
       if (partKey === 'leftEngine') talon.leftEngineGroup.visible = false;
       if (partKey === 'rightEngine') talon.rightEngineGroup.visible = false;
       if (partKey === 'tail') talon.tailGroup.visible = false;
-      if (partKey === 'landingGear') {
-        state.gearDown = false;
-        state.gearDeployRatio = 0;
-        talon.gearGroup.visible = false;
-      }
-
+      if (partKey === 'landingGear') { state.gearDown = false; state.gearDeployRatio = 0; talon.gearGroup.visible = false; }
       const worldHitPos = localOffset.clone().applyQuaternion(state.quaternion).add(state.position);
       spawnPartBreakDebris(worldHitPos, state.velocity, colorHex);
       showToast(`DAMAGE: ${label} DETACHED!`);
@@ -2394,7 +2003,6 @@
       state.isStalling = false;
       talon.mesh.visible = false;
       clearWingTrails();
-
       document.getElementById('crash-reason').textContent = reason;
       document.getElementById('crash-banner').style.display = 'block';
       triggerExplosion(state.position.clone(), state.velocity.clone());
@@ -2403,19 +2011,9 @@
     }
 
     // --------------------------------------------------------------------------
-    // 5B. RELIABLE PEERJS MULTIPLAYER, WEAPONS & MODULAR DAMAGE SYSTEM
+    // 5B. PEERJS MULTIPLAYER, WEAPONS & MODULAR DAMAGE SYSTEM
     // --------------------------------------------------------------------------
     const GLOBAL_HOST_ID = 't38-global-dogfight-arena-v1';
-    const PEER_CONFIG = {
-      debug: 0,
-      config: {
-        iceServers: [
-          { urls: 'stun:stun.l.google.com:19302' },
-          { urls: 'stun:stun1.l.google.com:19302' },
-          { urls: 'stun:stun.cloudflare.com:3478' }
-        ]
-      }
-    };
 
     let peer = null;
     let myPeerId = '';
@@ -2857,39 +2455,22 @@
     }
 
     function sendNetEvent(data) {
-      try {
-        if (isHost) {
-          for (const [, conn] of hostConnections) {
-            if (conn && conn.open) conn.send(data);
-          }
-        } else if (hostConn && hostConn.open) {
-          hostConn.send(data);
+      if (isHost) {
+        for (const [, conn] of hostConnections) {
+          if (conn.open) conn.send(data);
         }
-      } catch (e) {
-        // Ignore transient channel errors
+      } else if (hostConn && hostConn.open) {
+        hostConn.send(data);
       }
     }
 
     function handleIncomingNetData(data, senderId) {
       if (!data || !data.type) return;
-
-      if (data.type === 'ping') {
-        if (isHost && senderId) {
-          const c = hostConnections.get(senderId);
-          if (c && c.open) c.send({ type: 'pong', t: data.t });
-        }
-        return;
-      }
-      if (data.type === 'pong') return;
-
       if (isHost && senderId && data.type !== 'roster') {
         for (const [cid, conn] of hostConnections) {
-          if (cid !== senderId && conn && conn.open) {
-            try { conn.send(data); } catch (e) {}
-          }
+          if (cid !== senderId && conn.open) conn.send(data);
         }
       }
-
       if (data.type === 'state' && data.id !== myPeerId) {
         knownPeerIds.add(data.id);
         let rp = remotePlayers.get(data.id);
@@ -2924,7 +2505,6 @@
           rp.kills = p.kills;
           rp.deaths = p.deaths;
           rp.crashed = !!p.crashed;
-          rp.lastSeen = performance.now();
           if (rp.crashed) rp.talon.mesh.visible = false;
         }
       } else if (data.type === 'gun' && data.ownerId !== myPeerId) {
@@ -2939,24 +2519,17 @@
       }
     }
 
-    function scheduleReconnect(tryAsHost, delayMs = 1500) {
-      clearTimeout(reconnectTimer);
-      reconnectTimer = setTimeout(() => initPeerJS(tryAsHost), delayMs);
-    }
-
     function initPeerJS(tryAsHost = true) {
       if (typeof Peer === 'undefined') {
         updateNetBadge('OFFLINE (NO CDN)');
         return;
       }
-      clearTimeout(reconnectTimer);
       if (peer) {
         try { peer.destroy(); } catch (e) {}
-        peer = null;
       }
 
       if (tryAsHost) {
-        peer = new Peer(GLOBAL_HOST_ID, PEER_CONFIG);
+        peer = new Peer(GLOBAL_HOST_ID);
         peer.on('open', (id) => {
           isHost = true;
           myPeerId = id;
@@ -2967,67 +2540,38 @@
         peer.on('connection', (conn) => {
           hostConnections.set(conn.peer, conn);
           knownPeerIds.add(conn.peer);
-          conn.on('open', () => broadcastRoster());
           conn.on('data', (d) => handleIncomingNetData(d, conn.peer));
           conn.on('close', () => {
             hostConnections.delete(conn.peer);
             removeRemoteJet(conn.peer);
-            broadcastRoster();
           });
-          conn.on('error', () => {
-            hostConnections.delete(conn.peer);
-            removeRemoteJet(conn.peer);
-          });
-        });
-        peer.on('disconnected', () => {
-          updateNetBadge('RECONNECTING...');
-          try { peer.reconnect(); } catch (e) { scheduleReconnect(true, 2000); }
         });
         peer.on('error', (err) => {
           if (err.type === 'unavailable-id') {
             initPeerJS(false);
           } else {
             updateNetBadge('NET RETRY...');
-            scheduleReconnect(false, 1800);
           }
         });
       } else {
-        peer = new Peer(PEER_CONFIG);
+        peer = new Peer();
         peer.on('open', (id) => {
           isHost = false;
           myPeerId = id;
           knownPeerIds.add(id);
-          updateNetBadge('JOINING...');
-          hostConn = peer.connect(GLOBAL_HOST_ID, { reliable: false });
+          hostConn = peer.connect(GLOBAL_HOST_ID);
           hostConn.on('open', () => {
             updateNetBadge('CLIENT (CONNECTED)');
             showToast('JOINED GLOBAL DOGFIGHT ARENA');
           });
           hostConn.on('data', (d) => handleIncomingNetData(d, null));
           hostConn.on('close', () => {
-            updateNetBadge('RECONNECTING...');
             const sorted = Array.from(knownPeerIds).filter((p) => p !== GLOBAL_HOST_ID).sort();
             const shouldClaim = sorted.length === 0 || sorted[0] === myPeerId;
-            scheduleReconnect(shouldClaim, shouldClaim ? 500 : 1400);
-          });
-          hostConn.on('error', () => {
-            updateNetBadge('CONN RETRY...');
-            scheduleReconnect(false, 1600);
+            setTimeout(() => initPeerJS(shouldClaim), shouldClaim ? 400 : 1200);
           });
         });
-        peer.on('disconnected', () => {
-          updateNetBadge('RECONNECTING...');
-          try { peer.reconnect(); } catch (e) { scheduleReconnect(false, 2000); }
-        });
-        peer.on('error', (err) => {
-          if (err.type === 'peer-unavailable') {
-            updateNetBadge('CLAIMING HOST...');
-            scheduleReconnect(true, 800);
-          } else {
-            updateNetBadge('OFFLINE (RETRY)');
-            scheduleReconnect(false, 2500);
-          }
-        });
+        peer.on('error', () => updateNetBadge('OFFLINE'));
       }
     }
     initPeerJS(true);
