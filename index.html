@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
   <title>Northrop T-38 Talon — 3D Multiplayer Dogfight</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
   <!-- PeerJS CDN for Zero-Backend WebRTC Multiplayer -->
   <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
@@ -19,7 +20,7 @@
 
   <style>
     /* ==========================================================================
-       style.css — Military Green Fighter HUD & Simulator Styling
+       Military Green Fighter HUD & Simulator Styling
        ========================================================================== */
     :root {
       --hud-green: #00ff41;
@@ -64,6 +65,71 @@
       pointer-events: none;
       text-shadow: 0 0 6px rgba(0, 255, 65, 0.75);
       overflow: hidden;
+    }
+
+    /* Dynamic Screen-Space Enemy Indicator Layer */
+    #enemy-indicators-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 9;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .enemy-marker {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      color: var(--hud-green);
+      font-family: var(--hud-font);
+      font-size: 11px;
+      font-weight: bold;
+      text-shadow: 0 0 6px rgba(0, 255, 65, 0.9);
+      will-change: transform, left, top;
+    }
+
+    .enemy-box {
+      width: 34px;
+      height: 34px;
+      border: 2px solid var(--hud-green);
+      box-shadow: 0 0 10px rgba(0, 255, 65, 0.75), inset 0 0 6px rgba(0, 255, 65, 0.35);
+      background: rgba(0, 255, 65, 0.06);
+      transform: rotate(45deg);
+      margin-bottom: 5px;
+    }
+
+    .enemy-marker.locked .enemy-box {
+      border-color: var(--hud-red);
+      box-shadow: 0 0 14px rgba(255, 42, 42, 0.9), inset 0 0 8px rgba(255, 42, 42, 0.4);
+      background: rgba(255, 42, 42, 0.1);
+    }
+
+    .enemy-label {
+      background: rgba(0, 20, 6, 0.75);
+      border: 1px solid rgba(0, 255, 65, 0.75);
+      padding: 1px 5px;
+      border-radius: 2px;
+      white-space: nowrap;
+      line-height: 1.25;
+      text-align: center;
+    }
+
+    .enemy-marker.locked .enemy-label {
+      color: var(--hud-red);
+      border-color: var(--hud-red);
+      text-shadow: 0 0 8px rgba(255, 42, 42, 0.9);
+    }
+
+    .enemy-arrow {
+      width: 0;
+      height: 0;
+      border-left: 8px solid transparent;
+      border-right: 8px solid transparent;
+      border-bottom: 14px solid var(--hud-green);
+      filter: drop-shadow(0 0 6px rgba(0, 255, 65, 0.95));
+      margin-bottom: 2px;
     }
 
     .hud-box {
@@ -334,13 +400,8 @@
       box-shadow: 0 0 8px rgba(0, 255, 65, 0.4);
     }
 
-    #airspeed-readout {
-      right: 2px;
-    }
-
-    #altitude-readout {
-      left: 2px;
-    }
+    #airspeed-readout { right: 2px; }
+    #altitude-readout { left: 2px; }
 
     /* Right Altitude Tape */
     #altitude-container {
@@ -602,7 +663,7 @@
     }
 
     .mp-row.self { color: #a8ffbe; font-weight: bold; }
-    .mp-row.enemy { color: #ff6666; }
+    .mp-row.enemy { color: #00ff41; }
 
     /* Central Combat Lock-On Reticle & Target Diamond */
     #combat-reticle {
@@ -688,6 +749,9 @@
 <body>
   <!-- WebGL Canvas -->
   <canvas id="game-canvas"></canvas>
+
+  <!-- 3D Projected Green Enemy Indicators Layer -->
+  <div id="enemy-indicators-layer"></div>
 
   <!-- Military Green Fighter HUD -->
   <div id="hud-overlay">
@@ -837,7 +901,7 @@
 
   <script type="module">
     /* ==========================================================================
-       game.js — Northrop T-38 Talon 3D Procedural Model, 6-DOF Physics & Engine
+       Northrop T-38 Talon 3D Procedural Model, 6-DOF Physics & Multiplayer
        ========================================================================== */
     import * as THREE from 'three';
 
@@ -852,24 +916,21 @@
     const GRAVITY = 9.80665;
     const SPEED_OF_SOUND_SL = 340.29; // m/s at sea level
 
-    // Terrain Grid Constants — shared between visual mesh AND exact physics collision
     const TERRAIN_SIZE = 96000;
-    const TERRAIN_SEGMENTS = 180; // Higher resolution for smoother steep ridges
+    const TERRAIN_SEGMENTS = 180;
     const TERRAIN_HALF = TERRAIN_SIZE * 0.5;
     const TERRAIN_CELL = TERRAIN_SIZE / TERRAIN_SEGMENTS;
     const TERRAIN_STRIDE = TERRAIN_SEGMENTS + 1;
-    // Float32 heightmap storing the exact vertex Y values used by the rendered mesh
     const terrainHeightGrid = new Float32Array(TERRAIN_STRIDE * TERRAIN_STRIDE);
 
-    // Northrop T-38A Talon Physical Specifications (Scaled for crisp gameplay feel)
     const T38_SPEC = {
-      mass: 5350,               // kg (typical loaded trainer weight)
-      wingArea: 15.8,           // m^2 (170 sq ft)
-      maxMilThrust: 24000,      // N total twin J85-GE-5A military dry thrust
-      maxAbThrust: 38500,       // N total twin J85-GE-5A maximum afterburner thrust
-      criticalAoA: 19 * DEG2RAD,// Stall angle of attack (~19 deg)
-      gearHeight: 1.52,         // Distance from aircraft CG to bottom of wheels (m)
-      fuselageHeight: 0.72      // Distance from aircraft CG to belly if gear up (m)
+      mass: 5350,
+      wingArea: 15.8,
+      maxMilThrust: 24000,
+      maxAbThrust: 38500,
+      criticalAoA: 19 * DEG2RAD,
+      gearHeight: 1.52,
+      fuselageHeight: 0.72
     };
 
     // --------------------------------------------------------------------------
@@ -899,7 +960,6 @@
       85000
     );
 
-    // Bright Daylight Hemisphere + Sunlight Shadow Lighting
     const hemiLight = new THREE.HemisphereLight(0xd9f0ff, 0x4b6e3c, 1.15);
     scene.add(hemiLight);
 
@@ -919,7 +979,6 @@
     scene.add(sunLight);
     scene.add(sunLight.target);
 
-    // Custom Atmospheric Gradient Sky Dome: Bright Daylight Blue Low -> Deep Black Space High Altitude
     function createSkyDome() {
       const skyGeo = new THREE.SphereGeometry(52000, 48, 32);
       const skyMat = new THREE.ShaderMaterial({
@@ -987,7 +1046,6 @@
     const skyDome = createSkyDome();
     scene.add(skyDome);
 
-    // High-Altitude Starfield
     function createStarfield() {
       const starCount = 1400;
       const positions = new Float32Array(starCount * 3);
@@ -1015,7 +1073,6 @@
     const starfield = createStarfield();
     scene.add(starfield);
 
-    // Sun Disc & Atmospheric Corona
     const sunDiscGroup = new THREE.Group();
     const sunCore = new THREE.Mesh(
       new THREE.SphereGeometry(1400, 16, 16),
@@ -1036,7 +1093,7 @@
     scene.add(sunDiscGroup);
 
     // --------------------------------------------------------------------------
-    // 3. TERRAIN (EXACT HEIGHTMAP + BARYCENTRIC COLLISION), AIRBASES & CLOUDS
+    // 3. TERRAIN, AIRBASES & CLOUDS
     // --------------------------------------------------------------------------
     const AIRBASES = [
       { name: 'EDWARDS MAIN RWY 36',     x: 0,      z: -1480,  length: 3200, width: 46, yaw: 0, hangars: 5 },
@@ -1048,7 +1105,6 @@
       { name: 'REDROCK CANYON AFB 36',   x: -5560,  z: -20000, length: 2800, width: 46, yaw: 0, hangars: 5 }
     ];
 
-    // Raw continuous terrain height (flattened strictly around all airbases)
     function getRawTerrainHeightAt(x, z) {
       let valleyFactor = 1.0;
       for (let i = 0; i < AIRBASES.length; i++) {
@@ -1059,7 +1115,6 @@
         if (mask < valleyFactor) valleyFactor = mask;
       }
 
-      // Winding canyon river pass
       const canyonCenterX = Math.sin(z * 0.00024) * 3800 - 1800;
       const canyonDist = Math.max(0, Math.abs(x - canyonCenterX) - 480);
       const canyonMask = Math.min(1.0, canyonDist / 1600);
@@ -1067,7 +1122,6 @@
 
       if (valleyFactor <= 0.0001) return 0;
 
-      // Mountain distribution (~60% of the map outside airbase valleys)
       const massifMask = Math.sin(x * 0.00017 + 0.4) * Math.cos(z * 0.00017 - 0.3)
                        + 0.35 * Math.sin((x - z) * 0.00029);
       if (massifMask < -0.14) {
@@ -1085,8 +1139,6 @@
       return (10.0 + rawHeight) * valleyFactor * valleyFactor;
     }
 
-    // Precompute the exact vertex height grid so the physics engine queries
-    // the EXACT same triangles that WebGL renders. Zero invisible cliffs or clipping!
     function populateTerrainHeightGrid() {
       for (let iz = 0; iz <= TERRAIN_SEGMENTS; iz++) {
         const z = -TERRAIN_HALF + iz * TERRAIN_CELL;
@@ -1097,8 +1149,6 @@
       }
     }
 
-    // Exact barycentric triangle lookup matching PlaneGeometry's diagonal split
-    // (after rotateX(-PI/2): tri1 = (0,0)-(1,0)-(0,1), tri2 = (1,0)-(1,1)-(0,1))
     function getTerrainHeightAt(x, z) {
       const fx = THREE.MathUtils.clamp((x + TERRAIN_HALF) / TERRAIN_CELL, 0, TERRAIN_SEGMENTS - 0.0001);
       const fz = THREE.MathUtils.clamp((z + TERRAIN_HALF) / TERRAIN_CELL, 0, TERRAIN_SEGMENTS - 0.0001);
@@ -1123,7 +1173,6 @@
         h = h11 + (1.0 - u) * (h01 - h11) + (1.0 - v) * (h10 - h11);
       }
 
-      // If directly on top of a paved runway, return the runway surface elevation
       for (let i = 0; i < AIRBASES.length; i++) {
         const b = AIRBASES[i];
         if (Math.abs(x - b.x) <= b.width * 0.5 + 1.5 && Math.abs(z - b.z) <= b.length * 0.5 + 4) {
@@ -1134,7 +1183,6 @@
       return Math.max(0, h);
     }
 
-    // Compute exact surface unit normal at (x, z) for smooth cliff bounce & sliding
     const _terrainNormal = new THREE.Vector3(0, 1, 0);
     function getTerrainNormalAt(x, z, outVec = _terrainNormal) {
       const eps = 2.0;
@@ -1159,8 +1207,6 @@
       populateTerrainHeightGrid();
 
       const envGroup = new THREE.Group();
-
-      // Vast Low-Poly Terrain Ground Plane constructed directly from terrainHeightGrid
       const baseGroundGeo = new THREE.PlaneGeometry(TERRAIN_SIZE, TERRAIN_SIZE, TERRAIN_SEGMENTS, TERRAIN_SEGMENTS);
       baseGroundGeo.rotateX(-Math.PI / 2);
 
@@ -1223,7 +1269,6 @@
       terrainMesh.renderOrder = 0;
       envGroup.add(terrainMesh);
 
-      // Shared Airbase Materials (polygonOffset prevents runway/stripe z-fighting & glitching)
       const runwayMat = new THREE.MeshStandardMaterial({
         color: 0x26292e,
         roughness: 0.85,
@@ -1246,7 +1291,6 @@
       const roofMat = new THREE.MeshStandardMaterial({ color: 0x3b4d5e, roughness: 0.5 });
       const towerGlassMat = new THREE.MeshStandardMaterial({ color: 0x16384f, roughness: 0.1, metalness: 0.8 });
 
-      // Build All Regional Airbases & Runways
       for (const base of AIRBASES) {
         const baseGroup = new THREE.Group();
         baseGroup.position.set(base.x, 0, base.z);
@@ -1255,7 +1299,6 @@
         const runwayWidth = base.width;
         const halfLen = runwayLength / 2;
 
-        // Runway Asphalt Surface
         const runwayGeo = new THREE.PlaneGeometry(runwayWidth, runwayLength);
         runwayGeo.rotateX(-Math.PI / 2);
         const runway = new THREE.Mesh(runwayGeo, runwayMat);
@@ -1264,7 +1307,6 @@
         runway.renderOrder = 1;
         baseGroup.add(runway);
 
-        // Side Edge Stripes
         const edgeGeo = new THREE.PlaneGeometry(1.1, runwayLength - 10);
         edgeGeo.rotateX(-Math.PI / 2);
         const leftEdge = new THREE.Mesh(edgeGeo, stripeMat);
@@ -1275,7 +1317,6 @@
         rightEdge.renderOrder = 2;
         baseGroup.add(leftEdge, rightEdge);
 
-        // Threshold Piano Keys (Both ends)
         const keyGeo = new THREE.PlaneGeometry(1.8, 28);
         keyGeo.rotateX(-Math.PI / 2);
         for (const endZ of [halfLen - 22, -halfLen + 22]) {
@@ -1288,7 +1329,6 @@
           }
         }
 
-        // Dashed Centerline
         const dashGeo = new THREE.PlaneGeometry(1.2, 24);
         dashGeo.rotateX(-Math.PI / 2);
         for (let z = halfLen - 70; z > -halfLen + 70; z -= 55) {
@@ -1298,7 +1338,6 @@
           baseGroup.add(dash);
         }
 
-        // Runway Edge Lights & Green Threshold Bar
         for (let z = halfLen - 10; z >= -halfLen + 10; z -= 95) {
           for (const side of [-1, 1]) {
             const bulb = new THREE.Mesh(edgeLightGeo, edgeLightMat);
@@ -1312,14 +1351,12 @@
           baseGroup.add(gBulb);
         }
 
-        // VASI Approach Glide-Slope Lights (Left side near threshold)
         for (let v = 0; v < 4; v++) {
           const vasi = new THREE.Mesh(edgeLightGeo, v < 2 ? redLightMat : greenLightMat);
           vasi.position.set(-runwayWidth / 2 - 6, 0.85, halfLen - 160 - v * 28);
           baseGroup.add(vasi);
         }
 
-        // Airbase Hangars & Control Tower
         for (let h = 0; h < base.hangars; h++) {
           const hangar = new THREE.Mesh(new THREE.BoxGeometry(28, 11, 22), hangarMat);
           hangar.position.set(runwayWidth / 2 + 48, 5.5, halfLen - 260 - h * 150);
@@ -1344,9 +1381,7 @@
         envGroup.add(baseGroup);
       }
 
-      // Scattered Volumetric-Style Low-Poly 3D Clouds + Surreal 8,000 ft (2,438 m) Cloud Deck
       const CLOUD_DECK_Y = 2438;
-
       const deckGeo = new THREE.PlaneGeometry(96000, 96000, 96, 96);
       deckGeo.rotateX(-Math.PI / 2);
       const deckPos = deckGeo.attributes.position;
@@ -1458,7 +1493,6 @@
         roughness: 0.8
       });
 
-      // Area-Ruled Fuselage
       const fuselageProfile = [
         new THREE.Vector2(0.001, -7.40),
         new THREE.Vector2(0.04,  -6.40),
@@ -1900,14 +1934,12 @@
         _pVel.copy(baseVel).multiplyScalar(0.35).addScaledVector(_pDir, speed);
         spawnParticle(pos, _pVel, fireColors[i % fireColors.length], 1.4 + Math.random() * 2.2, 9 + Math.random() * 9, 0.9 + Math.random() * 0.8, false);
       }
-
       for (let i = 0; i < 28; i++) {
         _pDir.set(Math.random() - 0.5, Math.random() * 1.1 + 0.2, Math.random() - 0.5).normalize();
         const speed = 5 + Math.random() * 32;
         _pVel.copy(baseVel).multiplyScalar(0.25).addScaledVector(_pDir, speed);
         spawnParticle(pos, _pVel, i % 2 === 0 ? 0x1e2024 : 0x35383e, 2.2 + Math.random() * 2.5, 15 + Math.random() * 14, 2.2 + Math.random() * 1.8, false);
       }
-
       for (let i = 0; i < 22; i++) {
         _pDir.set(Math.random() - 0.5, Math.random() * 1.2 + 0.25, Math.random() - 0.5).normalize();
         const speed = 18 + Math.random() * 65;
@@ -1915,7 +1947,6 @@
         const debrisColor = i % 3 === 0 ? 0xc8232c : (i % 2 === 0 ? 0xf4f7fa : 0x2b3036);
         spawnParticle(pos, _pVel, debrisColor, 0.8 + Math.random() * 1.3, 0.7, 3.2 + Math.random() * 1.6, true);
       }
-
       playExplosionSound();
     }
 
@@ -2133,7 +2164,6 @@
         landingGear: true
       },
 
-      // 5-Zone Modular Combat HP (0..100)
       hp: {
         leftWing: 100,
         rightWing: 100,
@@ -2150,7 +2180,7 @@
       gunCooldown: 0,
       missileCooldown: 0,
       lockTargetId: null,
-      lockProgress: 0, // 0..1 (2.0s to lock)
+      lockProgress: 0,
 
       smoothPitch: 0,
       smoothRoll: 0,
@@ -2373,17 +2403,31 @@
     }
 
     // --------------------------------------------------------------------------
-    // 5B. PEERJS SINGLE-ROOM MULTIPLAYER, WEAPONS & MODULAR DAMAGE SYSTEM
+    // 5B. RELIABLE PEERJS MULTIPLAYER, WEAPONS & MODULAR DAMAGE SYSTEM
     // --------------------------------------------------------------------------
     const GLOBAL_HOST_ID = 't38-global-dogfight-arena-v1';
+    const PEER_CONFIG = {
+      debug: 0,
+      config: {
+        iceServers: [
+          { urls: 'stun:stun.l.google.com:19302' },
+          { urls: 'stun:stun1.l.google.com:19302' },
+          { urls: 'stun:stun.cloudflare.com:3478' }
+        ]
+      }
+    };
+
     let peer = null;
     let myPeerId = '';
     let isHost = false;
-    const hostConnections = new Map(); // host -> Map<peerId, DataConnection>
-    let hostConn = null;               // client -> DataConnection to host
-    const remotePlayers = new Map();   // peerId -> { id, callsign, mesh, pos, targetPos, quat, targetQuat, vel, hp, parts, kills, deaths, lastSeen }
+    const hostConnections = new Map();
+    let hostConn = null;
+    const remotePlayers = new Map();
     let knownPeerIds = new Set();
     let netSyncAccum = 0;
+    let rosterBroadcastAccum = 0;
+    let heartbeatAccum = 0;
+    let reconnectTimer = null;
 
     const tracerGeo = new THREE.BoxGeometry(0.18, 0.18, 4.5);
     const tracerMat = new THREE.MeshBasicMaterial({ color: 0xffe066 });
@@ -2392,7 +2436,6 @@
     const missileMat = new THREE.MeshBasicMaterial({ color: 0xff3b30 });
     const activeBullets = [];
     const activeMissiles = [];
-    let rosterBroadcastAccum = 0;
 
     function updateNetBadge(text) {
       const el = document.getElementById('net-status-label');
@@ -2451,6 +2494,22 @@
       osc.stop(now + 0.09);
     }
 
+    // Create screen-space green indicator DOM element for a remote player
+    const indicatorLayer = document.getElementById('enemy-indicators-layer');
+    function createEnemyIndicatorEl(peerId) {
+      const el = document.createElement('div');
+      el.className = 'enemy-marker';
+      el.dataset.peerId = peerId;
+      el.style.display = 'none';
+      el.innerHTML = `
+        <div class="enemy-arrow" style="display:none;"></div>
+        <div class="enemy-box"></div>
+        <div class="enemy-label">ENEMY</div>
+      `;
+      indicatorLayer.appendChild(el);
+      return el;
+    }
+
     function createRemoteJet(peerId, callsign) {
       const clone = createT38Talon();
       clone.mesh.traverse((child) => {
@@ -2459,10 +2518,12 @@
           child.material.color.setHex(0xd6dee6);
         }
       });
+      const markerEl = createEnemyIndicatorEl(peerId);
       const entry = {
         id: peerId,
         callsign: callsign || ('HOSTILE-' + peerId.slice(0, 4).toUpperCase()),
         talon: clone,
+        markerEl,
         pos: new THREE.Vector3(),
         targetPos: new THREE.Vector3(),
         quat: new THREE.Quaternion(),
@@ -2483,6 +2544,9 @@
       if (!entry) return;
       scene.remove(entry.talon.mesh);
       scene.remove(entry.talon.sonicRing);
+      if (entry.markerEl && entry.markerEl.parentNode) {
+        entry.markerEl.parentNode.removeChild(entry.markerEl);
+      }
       remotePlayers.delete(peerId);
     }
 
@@ -2573,14 +2637,13 @@
 
       if (!state.crashed && state.firingGun && state.gunCooldown <= 0) {
         fireGatlingGun(false);
-        state.gunCooldown = 0.055; // ~1,100 RPM
+        state.gunCooldown = 0.055;
       }
 
-      // Target Lock-On check (keep enemy inside central reticle for 2.0s)
       const lockRing = document.getElementById('lock-ring');
       const lockText = document.getElementById('lock-status-text');
       let bestTarget = null;
-      let bestDot = 0.945; // Wider ~19 deg lock-on cone
+      let bestDot = 0.945;
       const fwd = _fwd.set(0, 0, -1).applyQuaternion(state.quaternion).normalize();
 
       if (!state.crashed) {
@@ -2619,7 +2682,6 @@
         lockText.style.display = 'none';
       }
 
-      // Update Bullets & Hit Detection
       for (let i = activeBullets.length - 1; i >= 0; i--) {
         const b = activeBullets[i];
         b.life -= dt;
@@ -2631,7 +2693,7 @@
         if (!hit && b.ownerId === myPeerId) {
           for (const [id, rp] of remotePlayers) {
             if (rp.crashed) continue;
-            if (b.pos.distanceTo(rp.pos) < 18.0) { // Wider Gatling hitbox
+            if (b.pos.distanceTo(rp.pos) < 18.0) {
               const zones = ['leftWing', 'rightWing', 'tail', 'engine', 'fuselage'];
               const zone = zones[Math.floor(Math.random() * zones.length)];
               sendNetEvent({ type: 'hit', targetId: id, zone, amount: 18, attackerId: myPeerId });
@@ -2647,7 +2709,6 @@
         }
       }
 
-      // Update Lock-On Missiles
       for (let i = activeMissiles.length - 1; i >= 0; i--) {
         const m = activeMissiles[i];
         m.life -= dt;
@@ -2673,7 +2734,7 @@
         }
 
         let exploded = m.life <= 0 || m.pos.y <= getTerrainHeightAt(m.pos.x, m.pos.z);
-        if (!exploded && m.ownerId === myPeerId && targetPos && m.pos.distanceTo(targetPos) < 26.0) { // Wider missile proximity fuse
+        if (!exploded && m.ownerId === myPeerId && targetPos && m.pos.distanceTo(targetPos) < 26.0) {
           const zones = ['fuselage', 'leftWing', 'rightWing', 'tail', 'engine'];
           const zone = zones[Math.floor(Math.random() * zones.length)];
           sendNetEvent({ type: 'hit', targetId: m.targetId, zone, amount: 75, attackerId: myPeerId });
@@ -2686,10 +2747,9 @@
         }
       }
 
-      // Smooth interpolation of remote jets & erase stale/crashed planes
       const nowMs = performance.now();
       for (const [id, rp] of remotePlayers) {
-        if (nowMs - rp.lastSeen > 4000) {
+        if (nowMs - rp.lastSeen > 8000) {
           removeRemoteJet(id);
           knownPeerIds.delete(id);
           continue;
@@ -2712,23 +2772,124 @@
       }
     }
 
-    function sendNetEvent(data) {
-      if (isHost) {
-        for (const [, conn] of hostConnections) {
-          if (conn.open) conn.send(data);
+    // Update 3D-projected green indicators for all nearby enemy players
+    const _projVec = new THREE.Vector3();
+    function updateEnemyIndicators() {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const margin = 42;
+      const maxIndicatorDist = 22000;
+
+      for (const [id, rp] of remotePlayers) {
+        const el = rp.markerEl;
+        if (!el) continue;
+
+        if (rp.crashed) {
+          el.style.display = 'none';
+          continue;
         }
-      } else if (hostConn && hostConn.open) {
-        hostConn.send(data);
+
+        const distM = state.position.distanceTo(rp.pos);
+        if (distM > maxIndicatorDist) {
+          el.style.display = 'none';
+          continue;
+        }
+
+        const isLocked = state.lockTargetId === id && state.lockProgress >= 1.0;
+        el.classList.toggle('locked', isLocked);
+
+        const arrowEl = el.querySelector('.enemy-arrow');
+        const boxEl = el.querySelector('.enemy-box');
+        const labelEl = el.querySelector('.enemy-label');
+
+        const distText = distM >= 1852
+          ? `${(distM / 1852).toFixed(1)} NM`
+          : `${Math.round(distM)}m`;
+        labelEl.textContent = `${rp.callsign} • ${distText}`;
+
+        _projVec.copy(rp.pos);
+        _projVec.project(camera);
+
+        const isBehind = _projVec.z > 1.0;
+        let sx = (_projVec.x * 0.5 + 0.5) * w;
+        let sy = (-_projVec.y * 0.5 + 0.5) * h;
+
+        const onScreen = !isBehind && sx >= margin && sx <= w - margin && sy >= margin && sy <= h - margin;
+
+        el.style.display = 'flex';
+        if (onScreen) {
+          boxEl.style.display = 'block';
+          arrowEl.style.display = 'none';
+          el.style.left = `${sx}px`;
+          el.style.top = `${sy}px`;
+        } else {
+          // Off-screen: clamp green directional arrow to viewport edge
+          boxEl.style.display = 'none';
+          arrowEl.style.display = 'block';
+
+          if (isBehind) {
+            sx = w - sx;
+            sy = h - sy;
+          }
+
+          const cx = w * 0.5;
+          const cy = h * 0.5;
+          const dx = sx - cx;
+          const dy = sy - cy;
+          const angle = Math.atan2(dy, dx);
+
+          const maxX = cx - margin;
+          const maxY = cy - margin;
+          const cos = Math.cos(angle);
+          const sin = Math.sin(angle);
+          const tx = cos !== 0 ? maxX / Math.abs(cos) : Infinity;
+          const ty = sin !== 0 ? maxY / Math.abs(sin) : Infinity;
+          const t = Math.min(tx, ty);
+
+          const clampedX = cx + cos * t;
+          const clampedY = cy + sin * t;
+
+          el.style.left = `${clampedX}px`;
+          el.style.top = `${clampedY}px`;
+          arrowEl.style.transform = `rotate(${(angle * RAD2DEG) + 90}deg)`;
+        }
+      }
+    }
+
+    function sendNetEvent(data) {
+      try {
+        if (isHost) {
+          for (const [, conn] of hostConnections) {
+            if (conn && conn.open) conn.send(data);
+          }
+        } else if (hostConn && hostConn.open) {
+          hostConn.send(data);
+        }
+      } catch (e) {
+        // Ignore transient channel errors
       }
     }
 
     function handleIncomingNetData(data, senderId) {
       if (!data || !data.type) return;
+
+      if (data.type === 'ping') {
+        if (isHost && senderId) {
+          const c = hostConnections.get(senderId);
+          if (c && c.open) c.send({ type: 'pong', t: data.t });
+        }
+        return;
+      }
+      if (data.type === 'pong') return;
+
       if (isHost && senderId && data.type !== 'roster') {
         for (const [cid, conn] of hostConnections) {
-          if (cid !== senderId && conn.open) conn.send(data);
+          if (cid !== senderId && conn && conn.open) {
+            try { conn.send(data); } catch (e) {}
+          }
         }
       }
+
       if (data.type === 'state' && data.id !== myPeerId) {
         knownPeerIds.add(data.id);
         let rp = remotePlayers.get(data.id);
@@ -2763,6 +2924,7 @@
           rp.kills = p.kills;
           rp.deaths = p.deaths;
           rp.crashed = !!p.crashed;
+          rp.lastSeen = performance.now();
           if (rp.crashed) rp.talon.mesh.visible = false;
         }
       } else if (data.type === 'gun' && data.ownerId !== myPeerId) {
@@ -2777,17 +2939,24 @@
       }
     }
 
+    function scheduleReconnect(tryAsHost, delayMs = 1500) {
+      clearTimeout(reconnectTimer);
+      reconnectTimer = setTimeout(() => initPeerJS(tryAsHost), delayMs);
+    }
+
     function initPeerJS(tryAsHost = true) {
       if (typeof Peer === 'undefined') {
         updateNetBadge('OFFLINE (NO CDN)');
         return;
       }
+      clearTimeout(reconnectTimer);
       if (peer) {
         try { peer.destroy(); } catch (e) {}
+        peer = null;
       }
 
       if (tryAsHost) {
-        peer = new Peer(GLOBAL_HOST_ID);
+        peer = new Peer(GLOBAL_HOST_ID, PEER_CONFIG);
         peer.on('open', (id) => {
           isHost = true;
           myPeerId = id;
@@ -2798,44 +2967,71 @@
         peer.on('connection', (conn) => {
           hostConnections.set(conn.peer, conn);
           knownPeerIds.add(conn.peer);
+          conn.on('open', () => broadcastRoster());
           conn.on('data', (d) => handleIncomingNetData(d, conn.peer));
           conn.on('close', () => {
             hostConnections.delete(conn.peer);
             removeRemoteJet(conn.peer);
+            broadcastRoster();
           });
+          conn.on('error', () => {
+            hostConnections.delete(conn.peer);
+            removeRemoteJet(conn.peer);
+          });
+        });
+        peer.on('disconnected', () => {
+          updateNetBadge('RECONNECTING...');
+          try { peer.reconnect(); } catch (e) { scheduleReconnect(true, 2000); }
         });
         peer.on('error', (err) => {
           if (err.type === 'unavailable-id') {
             initPeerJS(false);
           } else {
             updateNetBadge('NET RETRY...');
+            scheduleReconnect(false, 1800);
           }
         });
       } else {
-        peer = new Peer();
+        peer = new Peer(PEER_CONFIG);
         peer.on('open', (id) => {
           isHost = false;
           myPeerId = id;
           knownPeerIds.add(id);
-          hostConn = peer.connect(GLOBAL_HOST_ID);
+          updateNetBadge('JOINING...');
+          hostConn = peer.connect(GLOBAL_HOST_ID, { reliable: false });
           hostConn.on('open', () => {
             updateNetBadge('CLIENT (CONNECTED)');
             showToast('JOINED GLOBAL DOGFIGHT ARENA');
           });
           hostConn.on('data', (d) => handleIncomingNetData(d, null));
           hostConn.on('close', () => {
-            // Deterministic host election: lowest alphabetical peer ID claims host
+            updateNetBadge('RECONNECTING...');
             const sorted = Array.from(knownPeerIds).filter((p) => p !== GLOBAL_HOST_ID).sort();
             const shouldClaim = sorted.length === 0 || sorted[0] === myPeerId;
-            setTimeout(() => initPeerJS(shouldClaim), shouldClaim ? 400 : 1200);
+            scheduleReconnect(shouldClaim, shouldClaim ? 500 : 1400);
+          });
+          hostConn.on('error', () => {
+            updateNetBadge('CONN RETRY...');
+            scheduleReconnect(false, 1600);
           });
         });
-        peer.on('error', () => updateNetBadge('OFFLINE'));
+        peer.on('disconnected', () => {
+          updateNetBadge('RECONNECTING...');
+          try { peer.reconnect(); } catch (e) { scheduleReconnect(false, 2000); }
+        });
+        peer.on('error', (err) => {
+          if (err.type === 'peer-unavailable') {
+            updateNetBadge('CLAIMING HOST...');
+            scheduleReconnect(true, 800);
+          } else {
+            updateNetBadge('OFFLINE (RETRY)');
+            scheduleReconnect(false, 2500);
+          }
+        });
       }
     }
     initPeerJS(true);
 
-    // Component Hitboxes in Aircraft Local Space (immutable constants!)
     const COMPONENT_ZONES = [
       { key: 'leftWing',    label: 'LEFT WING',       offset: new THREE.Vector3(-3.2, -0.08, 1.6),  radius: 0.55, safeSpeed: 18, color: 0xf4f7fa },
       { key: 'rightWing',   label: 'RIGHT WING',      offset: new THREE.Vector3( 3.2, -0.08, 1.6),  radius: 0.55, safeSpeed: 18, color: 0xf4f7fa },
@@ -2844,7 +3040,6 @@
       { key: 'tail',        label: 'TAIL STABILIZER', offset: new THREE.Vector3( 0.0,  1.45, 6.2),  radius: 0.65, safeSpeed: 20, color: 0xc8232c }
     ];
 
-    // Extra hard-limit hull points (immutable constants to avoid mutation bug)
     const HULL_CLAMP_POINTS = [
       { offset: new THREE.Vector3(0, 0, -7.4), radius: 0.35 },
       { offset: new THREE.Vector3(0, 0,  6.4), radius: 0.40 }
@@ -2892,18 +3087,15 @@
         state.crashShake = Math.max(0, state.crashShake - dt * 1.5);
       }
 
-      // 1. Throttle Input
       if (keys['ShiftLeft'] || keys['ShiftRight']) {
         state.throttle = Math.min(1.0, state.throttle + dt * 0.42);
       }
       if (keys['ControlLeft'] || keys['ControlRight']) {
         state.throttle = Math.max(0.0, state.throttle - dt * 0.42);
       }
-      // Engine damage throttle cap (30% when damaged, 0% when destroyed)
       const maxThrottleCap = state.hp.engine <= 0 ? 0.0 : (state.hp.engine <= 40 ? 0.30 : 1.0);
       if (state.throttle > maxThrottleCap) state.throttle = maxThrottleCap;
 
-      // 2. Flight Control Inputs
       let rawPitch = 0;
       let rawRoll = 0;
       let rawYaw = 0;
@@ -2934,7 +3126,6 @@
       talon.gearGroup.visible = state.parts.landingGear && state.gearDeployRatio > 0.05;
       talon.gearGroup.scale.y = Math.max(0.01, state.gearDeployRatio);
 
-      // 3. Local Basis Vectors
       const forward = _fwd.set(0, 0, -1).applyQuaternion(state.quaternion).normalize();
       const up = _up.set(0, 1, 0).applyQuaternion(state.quaternion).normalize();
       const right = _right.set(1, 0, 0).applyQuaternion(state.quaternion).normalize();
@@ -2981,7 +3172,6 @@
       }
       state.aoaDeg = aoaRad * RAD2DEG;
 
-      // 4. Aerodynamic Forces
       const dynamicPressure = 0.5 * airDensity * speed * speed;
 
       const wingLiftFactor = 0.24
@@ -3044,7 +3234,6 @@
         dragForce.copy(state.velocity).normalize().multiplyScalar(-dragMagnitude);
       }
 
-      // Reduced weathervane side-force if vertical tail is sheared off
       const tailStabilityMult = state.parts.tail ? 1.0 : 0.22;
       const sideForce = _sideForce.copy(right).multiplyScalar(-dynamicPressure * T38_SPEC.wingArea * 1.15 * tailStabilityMult * betaRad);
 
@@ -3095,9 +3284,7 @@
         return;
       }
 
-      // 5. Speed-Scheduled Rotational Dynamics & Realistic Broken-Part Torques
       const lowSpeedAuth = Math.min(1.0, speed / 72);
-      // Slight control stiffening above Mach 0.85 for crisp supersonic handling
       const highSpeedStiff = 1.0 / (1.0 + Math.max(0, state.mach - 0.85) * 0.55);
       const controlAuthority = lowSpeedAuth * highSpeedStiff;
 
@@ -3108,7 +3295,6 @@
         + (state.parts.leftWing ? 0.425 : 0.0)
         + (state.parts.rightWing ? 0.425 : 0.0);
 
-      // Asymmetric lift roll torque toward missing wing
       let asymmetricWingRollTorque = 0;
       if (!state.parts.leftWing && state.parts.rightWing) {
         asymmetricWingRollTorque = +1.45 * lowSpeedAuth;
@@ -3116,18 +3302,15 @@
         asymmetricWingRollTorque = -1.45 * lowSpeedAuth;
       }
 
-      // Asymmetric parasitic drag yaw torque from missing wing or engine nacelle
       let asymmetricDragYaw = 0;
       if (!state.parts.leftWing && state.parts.rightWing) asymmetricDragYaw += 0.34 * lowSpeedAuth;
       if (!state.parts.rightWing && state.parts.leftWing) asymmetricDragYaw -= 0.34 * lowSpeedAuth;
       if (!state.parts.leftEngine && state.parts.rightEngine) asymmetricDragYaw += 0.18 * lowSpeedAuth;
       if (!state.parts.rightEngine && state.parts.leftEngine) asymmetricDragYaw -= 0.18 * lowSpeedAuth;
 
-      // Asymmetric thrust yaw pull when one engine is destroyed (+Y is yaw left, -Y is yaw right)
       const thrustDiffRatio = (rightThrust - leftThrust) / (T38_SPEC.maxAbThrust * 0.5);
       const asymmetricEngineYaw = thrustDiffRatio * 0.52;
 
-      // Nosewheel steering on runway/ground using Q/E or A/D at taxi/takeoff speeds
       let groundSteerYaw = 0;
       if (state.onGround && state.parts.landingGear && state.gearDown && speed > 1.5) {
         const steerInput = state.smoothYaw !== 0 ? state.smoothYaw : state.smoothRoll * 0.65;
@@ -3162,16 +3345,6 @@
         targetYawRate + autoCoordYaw + naturalYawRestoring + tailWobble,
         damp
       );
-      state.angularVelocity.z = THREE.MathUtils.lerp(
-        state.angularVelocity.z,
-        targetRollRate,
-        wingRollDamp
-      );
-      state.angularVelocity.y = THREE.MathUtils.lerp(
-        state.angularVelocity.y,
-        targetYawRate + autoCoordYaw + naturalYawRestoring,
-        damp
-      );
 
       _tmpEuler.set(
         state.angularVelocity.x * dt,
@@ -3182,13 +3355,11 @@
       _deltaRot.setFromEuler(_tmpEuler);
       state.quaternion.multiply(_deltaRot).normalize();
 
-      // 6. Exact Triangle-Matched Ground, Runway & Mountain Collision Handling
       const groundHeight = getTerrainHeightAt(state.position.x, state.position.z);
       const surfaceNormal = getTerrainNormalAt(state.position.x, state.position.z, _tmpVec2);
       const onRunway = isOnRunwayAt(state.position.x, state.position.z);
-      const isSteepTerrain = surfaceNormal.y < 0.86; // Steep mountain slope
+      const isSteepTerrain = surfaceNormal.y < 0.86;
 
-      // Step 6A: Check individual wing, engine, tail & hull points with non-mutating offsets
       let maxPartPenetration = 0;
       for (let i = 0; i < COMPONENT_ZONES.length; i++) {
         const zone = COMPONENT_ZONES[i];
@@ -3213,7 +3384,6 @@
         if (pen > maxPartPenetration) maxPartPenetration = pen;
       }
 
-      // Step 6B: Core Fuselage & Landing Gear Contact
       const gearIntactAndDown = state.parts.landingGear && state.gearDown;
       const baseClearance = gearIntactAndDown ? T38_SPEC.gearHeight : T38_SPEC.fuselageHeight;
       _tmpEuler.setFromQuaternion(state.quaternion, 'YXZ');
@@ -3226,21 +3396,18 @@
       if (totalPenetration > 0) {
         const normalImpactSpeed = -state.velocity.dot(surfaceNormal);
 
-        // Fatal high-speed mountain impact
         if (!onRunway && isSteepTerrain && normalImpactSpeed > 32) {
           state.position.addScaledVector(surfaceNormal, totalPenetration);
           triggerCrash('TERRAIN IMPACT — CFIT');
           return;
         }
 
-        // Fatal hard vertical drop
         if (!state.onGround && normalImpactSpeed > 42) {
           state.position.y += totalPenetration;
           triggerCrash(`HARD IMPACT (${Math.round(normalImpactSpeed * 1.94)} KTS SINK)`);
           return;
         }
 
-        // Cleanly separate along terrain Y & surface normal (no sinking, no vibrating)
         if (isSteepTerrain) {
           state.position.addScaledVector(surfaceNormal, totalPenetration * 0.5);
           if (state.position.y < minAllowedY) state.position.y = minAllowedY;
@@ -3259,13 +3426,11 @@
 
           if (state.velocity.y < 0) state.velocity.y = 0;
 
-          // Smoothly level roll & prevent nose-over while grounded
           _tmpEuler.z = THREE.MathUtils.lerp(_tmpEuler.z, 0, Math.min(1, dt * 12));
           if (_tmpEuler.x < -0.02) _tmpEuler.x = -0.02;
           if (_tmpEuler.x > 0.24) _tmpEuler.x = 0.24;
           state.quaternion.setFromEuler(_tmpEuler);
 
-          // Takeoff rotation liftoff
           if (_tmpEuler.x > 0.02 && speed > 45) {
             const climbVelY = Math.sin(_tmpEuler.x) * speed;
             if (state.velocity.y < climbVelY) {
@@ -3273,7 +3438,6 @@
             }
           }
 
-          // Rolling resistance vs. belly-slide scraping
           const frictionCoeff = !gearIntactAndDown ? 0.52 : (state.brakesActive ? 0.65 : (onRunway ? 0.022 : 0.075));
           const decel = frictionCoeff * GRAVITY * dt;
           const horizSpeed = Math.hypot(state.velocity.x, state.velocity.z);
@@ -3289,7 +3453,6 @@
         state.onGround = false;
       }
 
-      // Compute Euler Angles for HUD
       _tmpEuler.setFromQuaternion(state.quaternion, 'YXZ');
       state.pitchDeg = _tmpEuler.x * RAD2DEG;
       state.rollDeg = _tmpEuler.z * RAD2DEG;
@@ -3299,7 +3462,7 @@
     }
 
     // --------------------------------------------------------------------------
-    // 6. VISUAL EFFECTS UPDATE (AFTERBURNERS, CAMERA SYSTEM, SHADOW ANCHOR)
+    // 6. VISUAL EFFECTS UPDATE
     // --------------------------------------------------------------------------
     const smoothCamPos = new THREE.Vector3();
     const smoothCamLook = new THREE.Vector3();
@@ -3307,7 +3470,6 @@
     function updateVisuals(dt, elapsedTime) {
       updateFxParticles(dt);
 
-      // Persistent in-flight damage smoke & sparks from sheared/broken components
       if (!state.crashed) {
         const damagedZones = [
           { ok: state.parts.leftWing,    offset: _tmpVec.set(-1.1, 0.0, 1.4), color: 0x26292e },
@@ -3704,16 +3866,16 @@
         const relFwd = -dx * sinH + dz * cosH;
         const px = cx + (relRight / rangeM) * 68;
         const py = cy - (relFwd / rangeM) * 68;
-        const distFromCenter = Math.hypot(px - cx, py - cy);
-        if (distFromCenter > 68) continue;
+        if (Math.hypot(px - cx, py - cy) > 68) continue;
 
         const isNearest = b === nearestBase;
-        radarCtx.fillStyle = isNearest ? '#ffaa00' : '#00ff41';
-        radarCtx.fillRect(px - (isNearest ? 4 : 3), py - (isNearest ? 4 : 3), isNearest ? 8 : 6, isNearest ? 8 : 6);
+        radarCtx.fillStyle = isNearest ? '#ffaa00' : 'rgba(0, 255, 65, 0.55)';
+        radarCtx.fillRect(px - (isNearest ? 3.5 : 2.5), py - (isNearest ? 3.5 : 2.5), isNearest ? 7 : 5, isNearest ? 7 : 5);
         radarCtx.font = 'bold 8px monospace';
         radarCtx.fillText(b.name.slice(0, 3), px + 6, py + 3);
       }
 
+      // Ownship marker
       radarCtx.strokeStyle = '#ffffff';
       radarCtx.lineWidth = 1.6;
       radarCtx.beginPath();
@@ -3723,20 +3885,31 @@
       radarCtx.lineTo(cx + 5, cy + 2);
       radarCtx.stroke();
 
-      // Plot nearby enemy T-38s on radar
+      // Plot nearby enemy T-38s on radar as bright glowing GREEN triangles
       for (const [, rp] of remotePlayers) {
         if (rp.crashed) continue;
         const dx = rp.pos.x - state.position.x;
         const dz = rp.pos.z - state.position.z;
         const relRight = dx * cosH + dz * sinH;
         const relFwd = -dx * sinH + dz * cosH;
-        const px = cx + (relRight / rangeM) * 68;
-        const py = cy - (relFwd / rangeM) * 68;
-        if (Math.hypot(px - cx, py - cy) > 68) continue;
-        radarCtx.fillStyle = '#ff2a2a';
+        let px = cx + (relRight / rangeM) * 68;
+        let py = cy - (relFwd / rangeM) * 68;
+        const dCenter = Math.hypot(px - cx, py - cy);
+        if (dCenter > 68) {
+          px = cx + ((px - cx) / dCenter) * 68;
+          py = cy + ((py - cy) / dCenter) * 68;
+        }
+        radarCtx.save();
+        radarCtx.fillStyle = '#00ff41';
+        radarCtx.shadowColor = '#00ff41';
+        radarCtx.shadowBlur = 8;
         radarCtx.beginPath();
-        radarCtx.arc(px, py, 3.2, 0, Math.PI * 2);
+        radarCtx.moveTo(px, py - 5);
+        radarCtx.lineTo(px + 4.5, py + 4);
+        radarCtx.lineTo(px - 4.5, py + 4);
+        radarCtx.closePath();
         radarCtx.fill();
+        radarCtx.restore();
       }
 
       // Plot incoming missiles on radar
@@ -3791,7 +3964,6 @@
       for (const [id, rp] of remotePlayers) {
         entries.push({ id, name: rp.callsign, k: rp.kills, d: rp.deaths, self: false });
       }
-      // Deterministic sort: highest kills, fewest deaths, then Peer ID so every player sees the exact same order
       entries.sort((a, b) => (b.k - a.k) || (a.d - b.d) || a.id.localeCompare(b.id));
       countEl.textContent = `${entries.length} ONLINE`;
       rowsEl.innerHTML = entries.map((e) =>
@@ -3901,7 +4073,6 @@
       updatePhysics(dt);
       updateWeaponsAndLock(dt);
 
-      // Sync multiplayer state at ~25Hz
       netSyncAccum += dt;
       if (netSyncAccum >= 0.04 && myPeerId) {
         netSyncAccum = 0;
@@ -3919,13 +4090,20 @@
         });
       }
 
-      // Host broadcasts authoritative room roster every 0.75s for 100% consistent leaderboards
+      heartbeatAccum += dt;
+      if (!isHost && heartbeatAccum >= 2.5 && hostConn && hostConn.open) {
+        heartbeatAccum = 0;
+        sendNetEvent({ type: 'ping', t: now });
+      }
+
       rosterBroadcastAccum += dt;
       if (isHost && rosterBroadcastAccum >= 0.75) {
         rosterBroadcastAccum = 0;
         broadcastRoster();
       }
+
       updateVisuals(dt, elapsedTime);
+      updateEnemyIndicators();
       updateHud();
 
       renderer.render(scene, camera);
@@ -3933,6 +4111,7 @@
 
     requestAnimationFrame(animate);
   </script>
+
   <!-- Fortunate Son Background Music -->
   <audio id="backgroundMusic" loop>
     <source src="fortunate-son.mp3" type="audio/mpeg">
@@ -3943,7 +4122,7 @@
     music.volume = 0.35;
 
     document.addEventListener("click", function startMusic() {
-      music.play();
+      music.play().catch(() => {});
       document.removeEventListener("click", startMusic);
     }, { once: true });
   </script>
