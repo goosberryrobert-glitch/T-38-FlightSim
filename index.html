@@ -1949,8 +1949,7 @@
         document.getElementById('controls-panel').classList.toggle('hidden');
       } else if (e.code === 'KeyM') {
         toggleJetAudio();
-     } else if (e.code === 'AltLeft' || e.code === 'AltRight') {
-  e.preventDefault();
+  } else if (e.code === 'KeyE') {
   tryFireMissile();
 }
       if (e.code === 'Space') { e.preventDefault(); state.firingGun = true; }
