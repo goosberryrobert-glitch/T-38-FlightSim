@@ -888,7 +888,7 @@
       <div class="key-row"><span class="key-badge">A / D or ← / →</span><span>Roll Left / Right</span></div>
       <div class="key-row"><span class="key-badge">Q</span><span>Yaw Rudder Left</span></div>
       <div class="key-row"><span class="key-badge">SPACE / L-CLICK</span><span>Gatling Gun</span></div>
-      <div class="key-row"><span class="key-badge">E / R-CLICK</span><span>Lock-On Missile</span></div>
+      <div class="key-row"><span class="key-badge">ALT / R-CLICK</span><span>Lock-On Missile</span></div>
       <div class="key-row"><span class="key-badge">SHIFT / CTRL</span><span>Throttle Up / Down</span></div>
       <div class="key-row"><span class="key-badge">B</span><span>Airbrake / Wheel Brakes</span></div>
       <div class="key-row"><span class="key-badge">G</span><span>Toggle Landing Gear</span></div>
@@ -1949,9 +1949,10 @@
         document.getElementById('controls-panel').classList.toggle('hidden');
       } else if (e.code === 'KeyM') {
         toggleJetAudio();
-      } else if (e.code === 'KeyE') {
-        tryFireMissile();
-      }
+     } else if (e.code === 'AltLeft' || e.code === 'AltRight') {
+  e.preventDefault();
+  tryFireMissile();
+}
       if (e.code === 'Space') { e.preventDefault(); state.firingGun = true; }
     });
 
